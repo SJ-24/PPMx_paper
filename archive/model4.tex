@@ -1,0 +1,273 @@
+\documentclass{article}
+\usepackage{amsmath,bm,fullpage}
+\usepackage{xcolor}
+\usepackage{fourier}
+\usepackage{bbm}
+
+\usepackage{tikzsymbols}
+\newcommand{\mathcolorbox}[1]{\colorbox{yellow}{$\displaystyle #1$}}
+% \usepackage{pythonhighlight}
+% \usepackage{minted}
+
+\makeatletter
+\let\HL\hl
+\newcommand\hl{%
+  \let\set@color\beamerorig@set@color
+  \let\reset@color\beamerorig@reset@color
+  \HL}
+\makeatother
+
+\definecolor{Mygrey}{gray}{0.85}
+\newcommand{\gelb}[1]{\colorbox{yellow}{#1}}
+\newcommand{\mgelb}[1]{\mbox{\colorbox{yellow}{$#1$}}}
+\newcommand{\grau}[1]{\colorbox{Mygrey}{#1}}
+\newcommand{\rot}{\color{red}}
+\newcommand{\blau}{\color{blue}}
+\newcommand{\orange}{\color{orange}}
+\newcommand{\gruen}{\color{darkgreen}}
+\newcommand{\purple}{\color{purple}}
+
+\newcommand{\bch}{\color{blue}}
+\newcommand{\ech}{\color{black}}
+
+\renewcommand{\th}{\theta}
+\newcommand{\thb}{\bm{\theta}}
+\newcommand{\pib}{\bm{\pi}}
+\newcommand{\yb}{\bm{y}}
+\newcommand{\wb}{\bm{w}}
+\newcommand{\Zb}{\bm{Z}}
+\newcommand{\lam}{\lambda}
+\newcommand{\sig}{\sigma}
+\newcommand{\sigs}{\sig^2}
+\newcommand{\ps}{p^\star}
+
+\newcommand{\Bin}{\mbox{Bin}}
+\newcommand{\Poi}{\mbox{Poi}}
+\newcommand{\GP}{\mbox{GP}}
+\newcommand{\logit}{\mbox{logit}}
+
+\newcommand{\yjlh}{y(j\ell h)}
+\newcommand{\yjdeh}{y(jdeh)}
+\newcommand{\yjh}{y(jh)}
+
+\newcommand{\njl}{n(j\ell)}
+\newcommand{\njde}{n(jde)}
+\newcommand{\nj}{n(j)}
+\newcommand{\fjl}[1][j]{f(#1\ell)}
+\newcommand{\fjde}{f(jde)}
+
+\newcommand{\pjlh}{p(j\ell h)}
+\newcommand{\pjh}{p(jh)}
+\newcommand{\pjdeh}{p(jdeh)}
+\newcommand{\pklh}{\ps(k\ell h)}
+\newcommand{\pkh}{\ps(kh)}
+\newcommand{\pkdeh}{\ps(kdeh)}
+\newcommand{\qjlh}{q(j\ell h)}
+\newcommand{\qjh}{q(jh)}
+\newcommand{\qjdeh}{q(jdeh)}
+\newcommand{\ljlh}{\lam(j\ell h)}
+\newcommand{\ljh}{\lam(jh)}
+\newcommand{\ljdeh}{\lam(jdeh)}
+
+\newcommand{\xjl}{x(j \ell)}
+\newcommand{\xl}{x(\ell)}
+\newcommand{\xlb}{\bm{x(\ell)}}
+
+\newcommand{\pikh}[1][k]{\pi_{#1h}}
+% \newcommand{\pidclh}{\pi_{dc_\ell h}}
+\newcommand{\Zkh}[1][k]{Z_{#1h}}
+
+\newcommand{\wjl}{w_{j\ell}}
+\newcommand{\wjkdl}{w_{jkde}}
+
+\newcommand{\Csk}[2][s]{C^{#1}_{#2}}
+\newcommand{\ellb}{{\bm{\ell}}}
+\newcommand{\xb}{{\bm{x}}}
+% \renewcommand{\baselinestretch}{1.25}
+\newcommand{\bone}{\mathbbm{1}}
+
+\newcommand{\Ct}{\widetilde{C}}
+\begin{document}
+\section{Inference approach}
+We implement aggregate AE monitoring using external data (to define 
+relevant ``background'' rates)  by setting up a Bayesian inference
+model.
+The model is constructed as:
+\begin{description}
+\item[Clustering of \bch cohorts:]
+  a covariate-dependent random partition
+  model. We implement a partition of the external data sources (at the
+  moment, just studies). 
+  The partition is random and inference will   eventually marginalize w.r.t. the unknown partition arrangement.
+  \bch The experimental unit for the clustering varies by type of the study. If a study only reports overall AE counts, the entire study counts as one "cohort" for the random partition. If a study reports AE counts tabulated by one covariate at a time, then the different levels of the covariate define the "cohorts."
+  Finallly, if a study reports AE counts tabulated by {\em combinations of covriates}, then a "cohort" is defined by unique combinations of covariates. 
+Note that here treatment indicators are treated like any other covariate. See below, in {\bf 2.A} for more discussion. \ech
+\item[Study-level covariates:]
+  The partition is indexed by covariates. Any two studies with similar
+  characteristics are more likely to co-cluster.
+  \bch Similarly, any two cohorts of the same study are more likely to cluster together, etc. \ech
+\item[Hyperparameters:] We could learn
+  about hyperparameters that define the evaluation of similarity.
+\item[Current study:]
+  The current study becomes just one more unit, \bch or - typically -- cohorts become units defined by covariates or covariate combinations, in this partition. \ech
+  As a result we end up borrowing strength from all external studies,
+  with weights that are determined by (i) the level of similarities of
+  study-characteristics; (ii) available AE data.
+\item[Homogeneous patient sub-populations:] There is {\em no} notion
+  of matching patient-subpopulations 
+  within studies anymore. That would require patient-level data.
+\item[Sampling model:]
+  We could use Poisson sampling (to match most of the literature).
+  \begin{itemize}
+  \item
+    For each cluster (of \bch cohorts\ech) we would have cluster-specific
+    \bch Poisson rate (or, in a possible extension, coefficients for a Poisson regression on patient covariates, using main effects only).\ech
+    
+  \item
+    For each study we assume we have (marginal) frequencies of
+    different patient characteristics.  \\
+    There could be a population model for those if needed (simple
+    Dir/Mn). That would be the case if some studies do not report
+    AE rates by covariate.
+  \end{itemize}
+\item[Random partition:]
+  We could use a covariate-dependent PPM using, for example, cohesion
+  function (that is, baseline random partition) as in the CRP (that
+  is, as induced by DP mixtures)
+\end{description}    
+\section{Notation:}
+We use the following indices:
+\begin{center}
+\begin{tabular}{c|c|c|c|c|c}
+  $j=1\ldots J$ & $\ell=1 \ldots L_j$ & $(j, \ell) \equiv u = 1\ldots U$ & $k=1 \ldots K$ 
+  & $d=1\ldots D$ & $e=1 \ldots E_d$ \\
+  \hline
+  study & cohort (joint cov) & unit & cluster  & covariate & cov levels
+\end{tabular}
+\end{center}
+\begin{description}
+\item [A. Studies:] Let $j=1,\ldots,J$ index available studies, arranged by
+  \begin{description}\itemsep=0pt
+  \item [\rm\em 0. Current study:] \mgelb{j=1} referring to
+    the \gelb{current study}, 
+  \item [\rm\em 1. {\purple Patient level} data:]
+    $j=2,\ldots,J_1$ denoting studies with outcomes available by {\em
+      joint (!)} covariate levels,
+  \item [\rm\em 2. {\orange Summaries by covariates}:]
+    $j=J_1+1,\ldots,J_2$ studies with only {\em marginal} summaries of
+    outcomes by each covariate separately (that is, no more patient
+    level data).
+  \item [\rm\em 3. {\blau Study level} data only:]
+    $j=J_2+1,\ldots,J$ studies with only overall summaries of outcomes
+    (counts) and covariates (median for age, mean and s.d. for continuous
+    covariates, and counts for categorical covariates).
+  \end{description}
+  \item[B. Units:] Let $u = 1 \ldots U$ index unites defined by \bch cohorts,\ech i.e., $ u \equiv (j,\ell) $, $\ell = 1, \ldots, L_j$, where
+  \begin{equation*}
+    L_j =
+    \begin{cases}
+      \prod_d E_d , & \text{ for studies A1}\\
+      E_d ,& \text{ for studies A2}\\
+      1, & \text{ for studies A3}\\
+    \end{cases}       
+  \end{equation*}
+  \bch That is, in the case of A3, the entire study is considered {\em one} cohort. \ech
+  \begin{description}
+        \item [B1. Patient level units:] total number of all unique covariate combinations.
+        \item [B2. Covariate level units:] summaries of outcomes by one covariate $d$.
+        \item [B3. Study level units:] each study counts as a unit.
+  \end{description}
+  \item[C. Covariates:]
+  In total, we have $U$ units.
+  $$\boldsymbol{x} = \{\boldsymbol{x}_1, \ldots, \boldsymbol{x}_U\}$$
+  For each unit $u$,
+  $$\boldsymbol{x}_u = \{x_{u1}, \ldots, x_{uD}\}$$
+  Here $d=1, \ldots, D$ indexes covariates.
+  
+  Take two binary covariates for instance.
+  \begin{description}
+        \item [C1. Patient level covariates:] there are 4 covariate combinations. $\boldsymbol{x}_u = \{0,0\}, \{0,1\},  \{1,0\}, \{1,1\}$.
+        \item [C2. Covariate level covariates:] summaries of other covariates by the second covariate $d$, $\boldsymbol{x}_u = \{0.3,0\}, \{0.4,1\}$.
+        \item [C3. Study level covariates:] $\boldsymbol{x}_u = \{x_{u1},x_{u2}\}$, summary of covariates for the whole study
+  \end{description}
+  \item[D. AE's:] Assuming all binary outcomes
+  that are reported as counts over corresponding patient
+  populations in units,
+  $$\boldsymbol{y} = \{y_1, \ldots, y_U\}.$$
+  % $\boldsymbol{n} = \{n_1, \ldots,n_U\}$ denotes the number of patients in corresponding units. (or total exposure time)
+  $\boldsymbol{t} = \{t_1, \ldots,t_U\}$ denotes the total exposure time in corresponding units.
+  \item[E. Clustering of units:] Let $\rho = \{S_1, \ldots, S_{K}\}$ denote a partition of the $U$ units into $K$ nonempty and exhaustive subsets so that $\{1, \ldots, U\} = \bigcup_k S_k$, for disjoint subsets $S_k$.
+  \item[F. Incidence rates:] Cluster-specific incidence rates $\boldsymbol{\theta}^{\star} = \{\theta^{\star}_1, \ldots, \theta^{\star}_k\}$.
+  
+\end{description}
+
+\section{Model}
+
+\subsection{Clustering}
+The PPMx prior
+$$p(\rho | \boldsymbol{x}, M, \boldsymbol{\xi}) \propto \prod_{k=1}^K c(S_k \mid M) g(\boldsymbol{x}_k^{\star} \mid \boldsymbol{\xi})$$
+where $\boldsymbol{x}_k^{\star} = \{\boldsymbol{x}_u : u \in S_k\}$ denotes the collection of covariates of the units belonging to the cluster $k$.
+
+\subsubsection{Missing covariates}
+Let $O_u$ denote the collection of covariate indices that are observed for unit $u$. The observed covariates of unit $u$ is denoted as $\boldsymbol{x}_u^o = \{x_{ud}: d \in O_u\}$.
+
+Now the collection of observed covariates of the units belonging to the cluster $k$ is denoted as $\boldsymbol{x}_k^{\star o} = \{\boldsymbol{x}_u^o : u \in S_k\} = \{x_{ud}: u \in S_k, d \in O_u\}$.
+
+A modified similarity function is defined as
+$$
+\begin{aligned}
+    \tilde{g}(\boldsymbol{x}_k^{\star o} \mid \boldsymbol{\xi}) \equiv \prod_{d = 1}^D \tilde{g}_d(\boldsymbol{x}_{kd}^{\star o} \mid \boldsymbol{\xi}_d) \equiv \prod_{d = 1}^D \int  \left[\prod_{u \in S_{kd}^o}q(x_{ud} \mid \zeta_{d})\right] q(\zeta_{d} \mid \boldsymbol{\xi}_d) d \zeta_{d}.
+\end{aligned}
+$$
+where $S_{kd}^o = \{u: u \in S_k, d \in O_u\}$ and $\boldsymbol{x}_{kd}^{\star o} = \{x_{ud}: u \in S_{kd}^{o}\}$.
+
+\subsubsection{Similarity functions}
+
+\begin{itemize}
+    \item For \textbf{continuous covariate} $d$, 
+    $$q(x_{ud} \mid \zeta_{d}) = N(x_{ud}; \zeta_{d}, v_x^2) \text{ and } q(\zeta_{d} \mid \boldsymbol{\xi}_d) = N(\zeta_{d}; m_x, s_x^2)$$
+    where $\boldsymbol{\xi}_d = (v_x^2, m_x, s_x^2)$. Hence,
+    $$\tilde{g}_d(\boldsymbol{x}_{kd}^{\star o}\mid \boldsymbol{\xi}_d) = N(\boldsymbol{x}_{kd}^{\star o}; m_x \boldsymbol{j}_{n_{kd}^o},s_x^2 \boldsymbol{J}_{n_{kd}^o} +v_x^2 \boldsymbol{I}_{n_{kd}^o}),$$
+    where $n_{kd}^o$ is the cardinality of $S_{kd}^o = \{u: u \in S_k, d \in O_u\}$, $\boldsymbol{j}_n$ is a $n$-dimensional vector of ones, $\boldsymbol{J}_n$ is a $n\times n$ matrix of ones, and $\boldsymbol{I}_n$ is a $n$-dimensional identity matrix.
+    \item For \textbf{binary covariate} $d$, no matter what $x_{ud}$ is 0,1 or a fraction (summary of a group),
+    $$q(x_{ud} \mid \zeta_{d}) = \zeta_d^{x_{ud}}(1 - \zeta_d)^{1 - x_{ud}} \text{ and } q(\zeta_{d} \mid \boldsymbol{\xi}_d) = \text{Beta}(\zeta_{d}; \alpha_x, \beta_x)$$
+    where $\boldsymbol{\xi}_d = (\alpha_x, \beta_x)$. Hence, 
+    $$\tilde{g}_d(\boldsymbol{x}_{kd}^{\star o}\mid \boldsymbol{\xi}_d) = B(\alpha_x + \sum_{u \in S_{kd}^o}x_{ud}, \beta_x + n_{kd}^o - \sum_{u \in S_{kd}^o}x_{ud}) / B(\alpha_x, \beta_x).$$
+\end{itemize}
+\subsection{Joint Distribution}
+$$
+\begin{aligned}
+    p(\boldsymbol{y}, \rho, \boldsymbol{\theta}^{\star} \mid \boldsymbol{x}^o, M, \boldsymbol{\xi}) = & p(\boldsymbol{y} \mid \rho, \boldsymbol{\theta}^{\star}) p(\boldsymbol{\theta}^{\star} \mid \rho)p(\rho \mid \boldsymbol{x}^o, M, \boldsymbol{\xi}) \\
+    \propto & \prod_{k = 1}^K\left[\left(\prod_{u \in S_k}p(y_u \mid \theta^{\star}_k) \right) p(\theta^{\star}_k)\right] \times p(\rho \mid \boldsymbol{x}^o, M, \boldsymbol{\xi})
+\end{aligned}
+$$
+
+Using a latent cluster membership indicators, the model is written as
+$$
+\begin{aligned}
+    y_u \mid \boldsymbol{\theta}^{\star}, c_u = k &\sim p(y_u \mid \theta_k^{\star}) = \text{Poi}(y_u; t_u \theta_k^{\star})\\
+    \theta_k^{\star} \mid \rho &\sim p(\theta_k^{\star} \mid \rho) = \text{Gamma}(a,b) \\
+    a & \sim \text{Gamma}(\alpha_a,\beta_a)\\
+    b & \sim \text{Gamma}(\alpha_b,\beta_b)\\
+    p(\rho \mid \boldsymbol{x}^o, M, \boldsymbol{\xi}) & \propto \prod_{k = 1}^K c(S_k \mid M)\tilde{g}(\boldsymbol{x}_k^{\star o } \mid \boldsymbol{\xi})
+\end{aligned}
+$$
+
+\subsection{Posterior Computation}
+\begin{enumerate}
+    \item Update $a$. Update shape parameter $a$ using MH sampling with a log Normal proposal distribution.
+    \item Update $b$. Update rate parameter $b$ using Gibbs sampling from $\text{Gamma}(aK + \alpha_b, \sum_k \theta_k^{\star} +\beta_b)$.
+    \item Update $\rho$. Based on Algorithm 8 in Neal (2000), for each $u$, the full conditional probability of $c_u = h$, $h = 1, \ldots, K^{-u}, K^{-u} + 1, \ldots,K^{-u} + m$ (where $K^{-u}$ denotes the number of clusters after removing the $u$th unit and $m$ is a prespecified number of auxiliary components, like $m = 5$) is
+    \begin{equation*}
+    \Pr(c_u = h \mid -) =
+    \begin{cases}
+      \text{Poi}(y_u; t_u \theta_h^{\star})\frac{c(S_h^{-u} \cup \{u\})\tilde{g}(\boldsymbol{x}_h^{\star o (-u)} \cup \{\boldsymbol{x}_u^o\})}{c(S_h^{-u} )\tilde{g}(\boldsymbol{x}_h^{\star o (-u)})} & \text{ for } h = 1, \ldots, K^{-u}\\
+      \text{Poi}(y_u; t_u \theta_{\text{new},h}^{\star})c( \{u\})\tilde{g}(\{\boldsymbol{x}_u^o\}) / m & \text{ for } h = K^{-u}+1, \ldots, K^{-u}+m\\
+    \end{cases}       
+  \end{equation*}
+    where $\theta_{\text{new},h}^{\star}$, $h = K^{-u}+1, \ldots, K^{-u}+m$, are drawn from $\text{Gamma}(a,b)$ given the updated $a$ and $b$ from the above steps.
+    \item Update $\boldsymbol{\theta}^{\star}$. For each $k$, $\theta_k^{\star}$ using Gibbs sampling from $\text{Gamma}(\sum_{c_u = k}y_u +a, \sum_{c_u = k}t_u + b)$.
+\end{enumerate}
+
+
+\end{document}

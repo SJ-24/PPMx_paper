@@ -1,0 +1,330 @@
+\documentclass[12pt]{article}
+\input{colors}
+
+\renewcommand{\baselinestretch}{1.5}%
+\usepackage{float}
+\usepackage[comma]{natbib}
+\usepackage{multirow}
+\usepackage{multicol}
+ \usepackage{graphicx} \usepackage{mathtools,amssymb,amsmath}
+ %\usepackage{listings}
+\usepackage{longtable}
+\usepackage[title]{appendix}
+\usepackage{color,bm,xcolor}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{setspace}
+\usepackage{smartref}
+\usepackage{rotating}
+\usepackage{lipsum}
+\usepackage{caption}
+\usepackage{cancel}
+\usepackage{subcaption}
+\usepackage{lscape}
+\usepackage[normalem]{ulem}
+\usepackage{enumitem}
+\usepackage{comment}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{xr-hyper} % use xr-hyper if using hyperref
+\externaldocument[M-]{biom_subm} 
+\externaldocument[S-]{biom_supp} 
+
+\def\bSig\mathbf{\Sigma}
+\newcommand{\VS}{V\&S}
+\newcommand{\tr}{\mbox{tr}}
+\newcommand{\Bin}{\text{Bin}}
+\newcommand{\E}{\text{E}}
+\newcommand{\N}{\text{N}}
+\newcommand{\bw}{\bm w}
+\newcommand{\logit}{\text{logit}}
+\newcommand{\argmax}{\operatornamewithlimits{argmax}}
+\newcommand{\argmin}{\operatornamewithlimits{argmin}}
+\newcommand{\BF}{\text{BF}}
+\newcommand{\data}{\text{Data}}
+\newcommand{\Corr}{\text{Corr}}
+\newcommand{\btheta}{{\bm \theta}}
+\newcommand{\bb}[1]{\boldsymbol{#1}}
+
+\makeatletter
+\newcommand{\pushright}[1]{\ifmeasuring@#1\else\omit\hfill$\displaystyle#1$\fi\ignorespaces}
+\newcommand{\pushleft}[1]{\ifmeasuring@#1\else\omit$\displaystyle#1$\hfill\fi\ignorespaces}
+\makeatother
+
+
+
+\newcommand{\iid}{\stackrel{iid}{\sim}}
+%
+%
+\textwidth 7in%
+\textheight 9in%
+\oddsidemargin -.3in%
+\evensidemargin -.3in%
+\topmargin -.4in%
+\renewcommand{\baselinestretch}{1.5}%
+%
+%\usepackage{fancyhdr}
+%\pagestyle{fancy}
+%\lhead{BEST simulation report for the SHR-1501 + SHR-1316 trial (Confidential)}
+%\rhead{Page \thepage}
+%\cfoot{Laiya Consulting, Inc. 2018}
+%\renewcommand{\headrulewidth}{0.4pt}
+%\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{document}
+
+\begin{center}
+{\large
+Response to reviewer comments \\ Monitoring Adverse Events Through Bayesian Nonparametric Clustering Across Studies}
+\end{center}
+
+\noindent We thank the Editor, Associate Editor, and both Referees for their insightful and constructive comments. In response, we have substantially revised the manuscript to: 
+\begin{enumerate}
+\item Expand the Introduction (Section~1) to better position the method in the missing-covariate literature and clarify assumptions.
+\item Add concrete illustrative examples for multi-resolution covariate encoding and intervention similarity in Sections~3.2.2 and~3.2.3.
+\item Revise simulation conclusions in Section~6 and add missing-covariate and weight-sensitivity analyses in Supplementary Section~S.6.
+\item Clarify model assumptions and notation, including defining hyperparameters at first use and expanding discussion of within-cluster variability and cross-study heterogeneity in Section~7.
+\item Add and reference supplementary diagnostics and sensitivity analyses (especially Sections~S.4--S.8), including trace plots, Gelman--Rubin diagnostics, and runtime reporting.
+\end{enumerate}
+All revisions in the manuscript have been highlighted for ease of reference. Below we respond point‐by‐point to all comments and indicate where changes have been made.
+
+
+\bigskip
+
+\newpage\clearpage
+\section*{Associate Editor}
+\paragraph{1. Handling Missingness:}
+\noindent {\it The authors should include a review of existing literature on the “missing” covariate problem. Additionally, they should compare their proposed approach to existing methodologies through simulations, providing a clear evaluation of its advantages and limitations.}
+
+\medskip
+
+\noindent {\bf Response:} We have revised the manuscript to include a brief discussion of the missing-covariate literature in the Introduction (Section \ref{M-sec:intro}), highlighting implications for cross-study safety analyses. We also expanded the simulation studies to compare our proposed approach with alternative strategies for handling missing covariates and to evaluate their respective advantages and limitations. Simulation results are shown in Supplementary Section \ref{S-sec:sim2_sc} and discussed in the third paragraph of Section \ref{M-sec:discussion}.
+
+\bigskip
+
+\paragraph{2. Treatment Assignment Being Missing:}
+\noindent {\it Discuss why “missing” treatment assignments are addressed with considerations of randomness, while other “missing” covariates are not handled similarly.}
+
+
+\medskip
+
+\noindent {\bf Response:} We agree that treatment assignment under blinding can be viewed as a missing covariate; however, it differs fundamentally from other missing covariates in its information structure. In blinded trials, treatment assignment is governed by a known randomization mechanism, including prespecified treatment arms and allocation ratios, so it is not unobserved in an unrestricted sense. This allows treatment assignment to be represented probabilistically and incorporated into similarity through a dedicated similarity formulation, as already specified in our model.
+
+In contrast, missingness in other covariates across studies is typically driven by study design, reporting practices, or data availability, and lacks a well-defined generative mechanism or known marginal distribution. Modeling such covariates as random in an analogous way would require strong and unverifiable assumptions. For this reason, we treat treatment assignment separately, while handling other missing covariates conservatively through observed information and missingness indicators.
+
+\bigskip
+
+\paragraph{3. Cross-study Heterogeneity of Covariates:}
+\noindent {\it Discuss the challenges posed by non-consistent categories for the same covariate across different studies.}
+
+\medskip
+
+\noindent {\bf Response:}  We agree that inconsistent categorization of the same covariate across studies is a practical challenge when integrating heterogeneous data sources. In principle, the similarity function could be extended to explicitly account for differing category definitions or mappings across studies. In the current work, we do not pursue such extensions and instead rely on the observed covariate representations within each study. We have added a brief discussion of this issue and possible extensions in the manuscript.
+
+
+
+\section*{Referee 1}
+
+\paragraph{1. Example of Encoding Covariates:}
+\noindent {\it Provide a simple example about how to encode the covariates of unit $u$ into $\mathbf{x}_u$ in the three different levels of studies—patient level, covariate summary, and study level, respectively? 
+}
+
+\medskip
+
+\noindent {\bf Response:} We thank the reviewer for this helpful suggestion. To improve clarity and intuition, we have added two illustrative toy examples in Sections~\ref{M-sec:illu_eg} and \ref{M-sec:simi_inter} demonstrating how covariates are encoded at the patient, summary, and study levels, and how the corresponding similarity $s(\mathbf{x}_u,\mathbf{x}_{u'})$ is computed under mixed covariate granularity. 
+% One example focuses on general covariate encoding across resolution levels, and the other illustrates the intervention similarity under blinding and unblinding. These additions provide concrete numerical demonstrations of the proposed similarity framework.
+
+
+\bigskip
+
+\paragraph{2. \textbf{Missing Covariates:}}
+\noindent {\it 
+Is it possible to treat the missing covariates as latent random variables in the Bayesian model? Based on some assumed missing mechanism, ...}
+
+\medskip
+
+\noindent\textbf{Response:} We have expanded the Introduction to include a broader discussion of missing covariate handling, including likelihood-based approaches and multiple imputation under various missingness mechanisms. Motivated by the reviewer’s comment, we additionally implemented a Bayesian latent-variable formulation in which missing covariates are treated as unknown parameters and imputed within the MCMC sampling scheme. The performance of this imputation-based approach is evaluated in Supplementary Section~\ref{S-sec:sim2_res}, where we compare it with the proposed similarity-based method under different missingness mechanisms. The corresponding findings are summarized in the third paragraph of Section~\ref{M-sec:discussion}.
+
+
+\bigskip
+
+\paragraph{3. \textbf{Initializations of Clustering:}}
+\noindent {\it 
+In nonparametric Bayesian clustering, the number of groups ... may be sensitive to the initializations of $c_u$’s based on my experiences. Can authors give some information regarding whether the group number is stable in the posterior sampling and whether it is biologically meaningful in the case study?
+}
+
+\medskip
+
+\noindent\textbf{Response:} To assess sensitivity to initialization and convergence behavior, we have conducted multiple MCMC runs with different initializations of $\{c_u\}$ and added trace plots of the number of clusters along with Gelman--Rubin diagnostics in the Supplementary Section \ref{S-sec:analysis_res}. These diagnostics indicate good mixing and stable posterior summaries.
+
+Regarding biological interpretability, the primary focus of this work is on developing a robust statistical framework for cross-study safety clustering rather than on interpreting clusters as mechanistic biological subtypes. Accordingly, we emphasize posterior stability and reproducibility of subgroup inference, and leave domain-specific biological interpretation for future work.
+
+
+\bigskip
+
+\paragraph{4. \textbf{Within-Cluster Variability:}}
+\noindent {\it 
+... account for the study effect through $p(y_u \mid \theta_k^* + \beta_j)$? Here, $u$ is from study $j$ and $\beta_1$ of the current study is fixed at zero for identifiability. 
+% I am not sure whether this study effect/label is considered in constructing $\mathbf{x}$ when modeling $p(\rho \mid \mathbf{x})$. Please provide some discussions and clarifications.
+}
+
+\medskip
+\noindent {\bf Response:}
+We  agree that allowing for within-cluster variability could be an appealing modeling extension. In the current setting, however, adverse event data are typically sparse, which may limit the ability to reliably identify additional sources of variability within clusters. For this reason, we adopt a parsimonious formulation in which units within a cluster share a common incidence rate at each iteration.
+
+We have also added the clarification to the Discussion. As clarified in the Discussion, this assumption does not imply homogeneity of unit-level incidence rates in a marginal sense. Because clustering is treated as uncertain, marginal inference for each unit naturally reflects heterogeneity through uncertainty in information borrowing across clusters. In addition, study-level characteristics are incorporated into the partition prior via the similarity function, which discourages pooling across dissimilar studies and mitigates residual study-specific heterogeneity. We have added this clarification to the Discussion (Section \ref{M-sec:discussion}).
+
+\section*{Referee 2}
+
+\subsection*{Structure and organization}
+
+There are several issues with the structure and organization of this manuscript that substantially hinder its readability and should be addressed.
+
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Page 10 (Sensitivity Analysis):} \textit{Section 6 does not provide any sensitivity analysis regarding varying the weights of the covariates in the similarity score as stated. In Section 6, a version of the model with fewer covariates is offered as a sensitivity analysis, but this is not the same as varying covariate weights in a systematic manner.}
+
+\noindent {\bf Response:} We thank the reviewer for pointing out this lack of clarity. In the original manuscript, the sensitivity analysis in Section 6 focused on excluding selected covariates from the similarity function, rather than systematically varying the covariate weights. We have added a new sensitivity analysis in Supplementary Section~\ref{S-sec:sim2_sc}, where alternative weight profiles are considered, including profiles that assign weights only to specific covariate groups as well as equal weighting across all covariates. The corresponding RMSE distributions are reported in the supplementary simulation results, and show that the proposed method remains stable under moderate variations in similarity weight specifications.
+
+
+\bigskip
+
+\item \textbf{Page 11:} \textit{The statement, “Any other variations to accommodate the nature of specific covariates in an application are easily accommodated,” should be removed. }
+
+\noindent {\bf Response:} We agree and have removed the sentence from the manuscript and revised the surrounding text to avoid making overly general claims.
+
+
+\bigskip
+
+\item \textbf{Page 13 (Hyperparameter Definition):} \textit{$a$ and $b$ in (6) are not defined until five pages later as hyperparameters for the gamma prior. Please review the manuscript to ensure all notation is defined as soon as it is introduced.}
+
+\noindent {\bf Response:}  We have revised the manuscript to define the hyperparameters $a$ and $b$ at their first appearance in Equation (6), and have reviewed the manuscript to ensure that all notation is introduced at the point of first use.
+
+
+\bigskip
+
+\item \textbf{Page 20, last paragraph:} \textit{Only CAI and PPMx are compared for unblinding and reporting in scenario 2. If that is the case, the last sentence “Under this setting, we find that PPMx and Cai et al.\ (2010) exhibit better performance in scenario 2.” is unclear. Better performance compared to what? It seems the simulations demonstrate that (1) the proposed method offers performance comparable to both existing methods (CAI and MUK) for the respective decision points they seek to model, and (2) the proposed method offers the advantage of a unified approach for inference across all decisions. If that is the case, please revise the simulation section to reflect this. If not, please clarify what are the major takeaways from the simulations.}
+
+\noindent {\bf Response:} We thank the reviewer for this helpful clarification and agree with the comment. In the revised manuscript, we have modified Section \ref{M-sec:sim} to emphasize that PPMx achieves performance comparable to MUK at the unblinding decision and comparable to CAI at the reporting decision, while providing the additional advantage of a unified Bayesian framework that coherently handles both stages of inference.
+
+
+\bigskip
+
+\item \textbf{Page 21, first paragraph:} \textit{The sentence “One natural extension is to treat each patient as the experimental unit in cases where patient-level data were available.” is confusing. Section 3.1 (page 6) already discusses the possibility of incorporating studies with patient-level data, so it should not be presented as an extension.}
+
+\noindent {\bf Response:} We thank the reviewer for pointing this out. We agree that the wording could be confusing. Our intention was not to present patient-level units as a methodological extension, since the proposed framework already allows for incorporating studies with patient-level data. Rather, the sentence was meant to emphasize a practical consideration: when patient-level data are available across trials, treating individual patients as experimental units represents the most granular implementation of the proposed framework. We have removed the sentence from the manuscript and revised the surrounding text.
+
+
+\bigskip
+
+\item \textit{Supplementary Sections S.4--S.7 are not referenced in the main manuscript but contain critical information.}
+
+\noindent {\bf Response:} We thank the reviewer for pointing this out. We have revised the manuscript to reference the relevant supplementary sections in the main text, including Section~\ref{S-sec:analysis_res} for analysis sensitivity and convergence diagnostics, Section~\ref{S-sec:sim_sc} for detailed simulation scenario settings, and Sections~\ref{S-sec:cai2010}--\ref{S-sec:mukhopadhyay2018} for implementation details of the CAI and MUK comparators. We also report the missingness and weight-sensitivity simulation results in Section~\ref{S-sec:sim2_sc}.
+
+
+\bigskip
+\end{enumerate}
+
+\subsection*{Methodological considerations}
+
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Page 6 (Combinations of Covariate Levels):} \textit{The manuscript states “For patient-level studies, cohorts correspond to all unique combinations of covariates.” Isn’t it possible that some unique combinations of covariate levels may not be represented among the patients in the data?}
+
+\noindent {\bf Response:} We agree that the original wording may be unclear. It should be the set of observed unique combinations of covariate levels among patients in a study.
+% , rather than all theoretically possible combinations. Combinations that are not represented in the data do not define cohorts and therefore do not enter the model. 
+We have revised the text to clarify this point in Section \ref{M-sec:notation}. This clarification does not affect the proposed modeling framework, since the number of experimental units is defined solely by cohorts with observed data.
+
+
+\bigskip
+
+
+\item \textbf{Pages 8 and 14 (Within-cluster Variability):} \textit{A key modeling assumption is that all units within a cluster share the same incidence rate, with no allowance for within-cluster variability. Please discuss how this assumption could be relaxed, ...}
+
+\noindent {\bf Response:} This could be achieved by introducing additional hierarchical structure, such as study-specific effects in the outcome model (e.g., allowing the incidence rate to vary by study within a cluster):
+$$y_u \mid \theta_k^*, \beta_j \sim \text{Poisson}(t_u(\theta_k^*+ \beta_j)),$$
+where $u$ is from study $j$ and assigned to cluster $k$, as also suggested by the other reviewer.
+
+However, adverse event data are typically sparse, which limits the identifiability of such within-cluster variability. For this reason, we adopt a parsimonious formulation in which units within a cluster share a common incidence rate at a given MCMC iteration. However, this does not imply homogeneity of unit-level incidence rates in a marginal sense, since uncertainty in clustering induces heterogeneity in marginal inference. In addition, study-level characteristics are incorporated through the similarity function in the partition prior, which discourages pooling across dissimilar studies. We have added a brief discussion of these points in the second paragraph of Section \ref{M-sec:discussion}.
+
+\bigskip
+
+\item \textbf{Page 10 (Weights):} \textit{“..., we find the results to be reasonably robust to moderate variations in $\xi$, as shown in the sensitivity analysis in Section 6.” Section 6 does not provide the stated sensitivity analysis. ...}
+
+\noindent {\bf Response:} We thank the reviewer for this constructive suggestion. As noted above, we have added a new sensitivity analysis in Supplementary Section~\ref{S-sec:sim2_res}, with the corresponding findings summarized in the third paragraph of Section~\ref{M-sec:discussion}. Specifically, we examined alternative weight profiles, including profiles that assign weights only to specific covariate groups and equal weighting across all covariates. The corresponding RMSE distributions are reported in the supplementary simulation results. The proposed method remains stable under moderate variations in covariate weights.
+
+Regarding learning the weights by placing priors and incorporating them into the MCMC sampler, we agree that this is an appealing extension,
+% . In the current framework, we avoid specifying parametric distributions for covariates and instead construct the similarity function through weighted summation across heterogeneous covariates, allowing transparent assessment of covariate contributions to unit-level similarity. Introducing stochastic weights 
+but would require additional modeling assumptions and substantially increase computational complexity. We view Bayesian learning of similarity weights as an important direction for future research and have added a brief discussion of this extension in the revised manuscript (Section \ref{M-sec:discussion}, third paragraph from the end).
+
+
+\bigskip
+
+\item \textbf{Missingness: }\textit{The current framework addresses missing covariates at the pairwise level by restricting similarity assessment to commonly measured covariates between units. This may be an oversimplification, especially in scenarios where missingness itself is informative (e.g., shared missingness indicating similarity). Please consider and compare alternative approaches, such as incorporating missingness indicators or imputation strategies, with discussion of their potential impact.}
+
+\noindent {\bf Response:} 
+Motivated by the reviewer’s comment, we further implemented a Bayesian latent-variable formulation in which missing covariates are treated as unknown parameters and imputed within the MCMC sampling scheme, thereby allowing missingness to be modeled more explicitly. The performance of this imputation-based approach is evaluated in Supplementary Section~\ref{S-sec:sim2_res}, with the corresponding findings summarized in the third paragraph of Section~\ref{M-sec:discussion}, where it is compared with the proposed similarity-based strategy under both MAR and MNAR mechanisms.
+
+
+
+\bigskip
+
+\item \textbf{Page 10:} \textit{Equation (4) characterizes similarity one variable at a time and requires specification of a notion of similarity for each variable type. Existing methods offer model-based clustering for mixed data, such as Gaussian mixture copulas (Rajan and Bhattacharya, 2016; Marbac et al., 2017; Feldman and Kowal, 2024), which consider the joint distribution across variables and do not require variable-specific similarity functions. Please comment on how these methods compare to the proposed approach and provide numerical comparisons if appropriate.}
+
+\noindent {\bf Response:}  We thank the reviewer for highlighting model-based clustering approaches for mixed data. 
+% such as Gaussian mixture copula models, which jointly model the multivariate covariate distribution and avoid the need for variable-specific similarity functions. 
+We agree that these methods provide a powerful framework when a parametric joint distribution can be reasonably specified.
+
+Our proposed approach is motivated by a different modeling philosophy. Rather than assuming a joint parametric model across heterogeneous covariates, we adopt a similarity-based PPMx formulation that allows flexible, covariate-specific notions of similarity and facilitates transparent borrowing across trials without imposing distributional assumptions on mixed data types. This modular construction is particularly advantageous in clinical trial settings, where covariates may include a mixture of continuous, binary, categorical, and structured variables with complex and potentially misspecified dependence structures.
+
+While direct numerical comparisons with joint model-based clustering methods could be of interest, such comparisons would require careful model specification and tuning for each data type and fall beyond the scope of the current study. We have added discussion in the revised manuscript to clarify the conceptual distinctions between these approaches and to situate the proposed method within the broader clustering literature (Section \ref{M-sec:discussion}, third paragraph from the end).
+
+
+\bigskip
+
+\item \textbf{Tuning Parameters:} \textit{The modeling procedure involves several tuning parameters, such as the form of the cohesion function, similarity measure, covariate weights, and grouping strategy. Greater discussion is needed regarding how these parameters are selected, their sensitivity, and practical recommendations for their use. For example, how does the choice of $M$ in Figure 2 impact the results, and is there guidance on selecting this parameter in practice? If Section S.4 addresses this, it should be explicitly referenced in the main text.}
+
+\noindent {\bf Response:} 
+We thank the reviewer for this helpful comment. We have expanded the manuscript to more explicitly discuss the selection of and sensitivity with respect to key tuning components.
+% , including the cohesion specification, similarity construction, covariate weights, and grouping strategy. 
+
+In particular, we now reference Supplementary Section~\ref{S-sec:analysis_res} in the main text, where sensitivity analyses are provided for alternative choices of $M$ and prior specifications, demonstrating that the proposed method remains stable across a range of reasonable values. We also include additional discussion in the case study section to offer practical guidance on parameter choices based on empirical performance and interpretability considerations (see the final two paragraphs of Section \ref{M-sec:results}).
+
+\bigskip
+
+\item \textbf{MCMC:} The manuscript does not report any sampling diagnostics, convergence assessments, or measures of computational efficiency (e.g., run times). Please provide these.
+
+\noindent {\bf Response:} We have added MCMC sampling diagnostics and convergence assessments, including trace plots and Gelman--Rubin statistics, in Supplementary Section~\ref{S-sec:analysis_res}. The results show no evidence of concerns about  convergence across all monitored parameters. 
+
+We also report computational efficiency in the revised manuscript. For the supplementary missing-covariate evaluation, one scenario with 100 repeated simulation replicates using 1,100 MCMC iterations requires approximately 15 minutes of runtime under our implementation (Supplementary Section~\ref{S-sec:sim2_res}).
+
+
+\end{enumerate}
+
+\subsection*{Minor typographical, grammatical, and visualization comments}
+
+\begin{itemize}
+\item \textit{Page 1 and page 8: please spell out “with respect to” instead of using “w.r.t.”}
+
+\noindent {\bf Response:} We have replaced “w.r.t.” with “with respect to” throughout the manuscript.
+
+
+
+\item \textit{Figure 1: the SAE acronym is not defined anywhere. Please define it in the caption.}
+
+\noindent {\bf Response:} We have defined SAE as “severe adverse event” in the manuscript and the caption of Figure 1.
+
+
+
+
+\item \textit{Figure 1: “\textbf{Does} the overall rate of the event substantially exceed the predicted rate?”}
+
+\noindent {\bf Response:} We have corrected the text in Figure 1 as suggested.
+
+
+
+\item \textit{Page 1: “…do not incorporate specific features of the historical trials, …” (remove comma).}
+
+\noindent {\bf Response:} We have removed the comma as suggested.
+
+
+\end{itemize}
+
+\end{document}

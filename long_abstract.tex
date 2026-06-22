@@ -1,0 +1,136 @@
+\documentclass{article}[12pt]
+
+\textwidth 7in%
+\textheight 9in%
+\oddsidemargin -.3in%
+\evensidemargin -.3in%
+\topmargin -.4in%
+\renewcommand{\baselinestretch}{1.75}%
+
+\usepackage{amsmath,bm,fullpage}
+\usepackage{xcolor}
+\usepackage{fourier}
+\setlength{\parindent}{2em}
+
+\usepackage{tikzsymbols}
+\newcommand{\mathcolorbox}[1]{\colorbox{yellow}{$\displaystyle #1$}}
+% \usepackage{pythonhighlight}
+% \usepackage{minted}
+
+\makeatletter
+\let\HL\hl
+\newcommand\hl{%
+  \let\set@color\beamerorig@set@color
+  \let\reset@color\beamerorig@reset@color
+  \HL}
+\makeatother
+
+\definecolor{Mygrey}{gray}{0.85}
+\newcommand{\gelb}[1]{\colorbox{yellow}{#1}}
+\newcommand{\mgelb}[1]{\mbox{\colorbox{yellow}{$#1$}}}
+\newcommand{\grau}[1]{\colorbox{Mygrey}{#1}}
+\newcommand{\rot}{\color{red}}
+\newcommand{\blau}{\color{blue}}
+\newcommand{\orange}{\color{orange}}
+\newcommand{\gruen}{\color{darkgreen}}
+\newcommand{\purple}{\color{purple}}
+
+
+\renewcommand{\th}{\theta}
+\newcommand{\thb}{\bm{\theta}}
+\newcommand{\pib}{\bm{\pi}}
+\newcommand{\yb}{\bm{y}}
+\newcommand{\Zb}{\bm{Z}}
+\newcommand{\lam}{\lambda}
+\newcommand{\sig}{\sigma}
+\newcommand{\sigs}{\sig^2}
+
+\newcommand{\Bin}{\mbox{Bin}}
+\newcommand{\GP}{\mbox{GP}}
+\newcommand{\logit}{\mbox{logit}}
+
+\newcommand{\yjlh}{y(j\ell h)}
+\newcommand{\yjdeh}{y(jdeh)}
+\newcommand{\yjh}{y(jh)}
+
+\newcommand{\njl}{n(j\ell)}
+\newcommand{\njde}{n(jde)}
+\newcommand{\nj}{n(j)}
+\newcommand{\fjl}[1][j]{f(#1\ell)}
+\newcommand{\fjde}{f(jde)}
+
+\newcommand{\pjlh}{p(j\ell h)}
+\newcommand{\pjh}{p(jh)}
+\newcommand{\pjdeh}{p(jdeh)}
+\newcommand{\qjlh}{q(j\ell h)}
+\newcommand{\qjh}{q(jh)}
+\newcommand{\qjdeh}{q(jdeh)}
+
+\newcommand{\xjl}{x(j \ell)}
+\newcommand{\xl}{x(\ell)}
+
+\newcommand{\pikh}[1][k]{\pi_{#1h}}
+% \newcommand{\pidclh}{\pi_{dc_\ell h}}
+\newcommand{\Zkh}[1][k]{Z_{#1h}}
+
+\newcommand{\wjl}{w_{j\ell}}
+\newcommand{\wjkdl}{w_{jkde}}
+
+\newcommand{\Csk}[2][s]{C^{#1}_{#2}}
+\newcommand{\ellb}{{\bm{\ell}}}
+\newcommand{\xb}{{\bm{x}}}
+% \renewcommand{\baselinestretch}{1.25}
+
+\newcommand{\Ct}{\widetilde{C}}
+\begin{document}
+
+\noindent\textbf{Title:} {\bf Monitoring Adverse Events Through Bayesian Nonparametric Clustering Across Studies}
+
+
+\noindent\textbf{Abstract:}
+
+Ensuring patient safety in clinical trials is essential due to ethical
+and regulatory considerations. Adverse event (AE) monitoring plays a
+crucial role in detecting potential safety signals and mitigating
+risks associated with investigational treatments. One common approach
+to AE evaluation involves comparing the incidence rate in an ongoing
+trial to a predefined background rate to determine whether a specific
+AE occurs more frequently than expected. However, setting an
+appropriate background rate is challenging due to differences in study
+populations (e.g., prognosis, age, sex, race) between external studies
+and the current trial, as well as inconsistencies in data collection,
+where external data may be available at the patient level,
+covariate-specific summaries, or only as aggregate study-level
+statistics.
+
+To address these challenges, we introduce a model-based Bayesian
+nonparametric approach to clustering that is designed to define
+background AE rates based on monitoring multiple studies with
+heterogeous patient populations and varying levels of granularity in
+the available data.
+This framework effectively incorporates external data while
+accommodating varying levels of covariate granularity, ranging from
+individual patient-level details to aggregated study-level
+summaries.
+The experimental units in the proposed model are patient cohorts
+defined by available covariate characteristics. They serve as the
+fundamental element of 
+analysis. Our approach employs a covariate-dependent product partition
+model (PPMx) to facilitate data integration across the diverse external
+studies. The inference model is set up to favor co-clustering of
+experimental units with similar covariates. Additionally, we
+introduce a pairwise similarity measure to quantify the relatedness
+between experimental units based on observed covariates. Our framework
+is not only capable of handling missing data but also fully
+incorporating clinical experts’ domain knowledge by allowing them to
+assign appropriate weights to different covariates within the pairwise
+similarity measure.
+
+Through application examples, we demonstrate the effectiveness of our
+framework in detecting safety signals under various trial
+scenarios. The flexibility of the model in handling different levels
+of data resolution makes it particularly suitable for integrating
+external data sources, especially when patient-level data from
+external studies are unavailable.
+  
+\end{document}

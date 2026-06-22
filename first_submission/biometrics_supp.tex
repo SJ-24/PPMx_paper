@@ -1,0 +1,385 @@
+\documentclass[12pt]{article}
+
+% \textwidth 7in%
+% \textheight 9in%
+% \oddsidemargin -.3in%
+% \evensidemargin -.3in%
+% \topmargin -.4in%
+\renewcommand{\baselinestretch}{2}
+\usepackage[margin=1in]{geometry}
+
+\usepackage{natbib}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{amsmath}
+\usepackage{bbm}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{rotating} 
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{subcaption}
+
+\usepackage{xr-hyper} % use xr-hyper if using hyperref
+
+\externaldocument[M-]{biometrics_submission} 
+
+\newcommand{\bx}{\boldsymbol{x}}
+\newcommand{\bX}{\boldsymbol{x}}
+\newcommand{\by}{\boldsymbol{y}}
+\newcommand{\bt}{\boldsymbol{t}}
+\newcommand{\bxi}{\boldsymbol{\xi}}
+\newcommand{\bth}{\boldsymbol{\theta}}
+
+\newcommand{\ths}{\theta^\star}
+\newcommand{\hth}{\widehat{\theta}}
+
+\newcommand{\tg}{\widetilde{g}}
+\newcommand{\ts}{\widetilde{s}}
+\newcommand{\tXi}{\widetilde{\Xi}}
+\newcommand{\tP}{\text{Poisson}}
+
+\newcommand{\mU}{\mathcal{U}}
+\newcommand{\wmU}{\widetilde{\mathcal{U}}}
+\newcommand{\wL}{\widetilde{L}}
+\newcommand{\E}{\mathbbm{E}}
+\newcommand{\bone}{\mathbbm{1}}
+\newcommand{\mT}{\mathcal{T}}
+\newcommand{\mD}{\mathcal{D}}
+
+{
+	\title{\bf Supplementary Material for ``Monitoring Adverse Events Through Bayesian Nonparametric Clustering Across Studies"
+ 	}
+    \author{
+Shijie Yuan\thanks{Department of Statistics and Data Sciences, The University of Texas at Austin, Austin, TX 78712, USA; Email: sj.yuan@utexas.edu}\ ,
+Kevin Roberts\thanks{Pfizer Inc.; Email: kevin.roberts@pfizer.com}\ ,
+Noirrit Kiran Chandra\thanks{Department of Mathematical Sciences, The University of Texas at Dallas, Richardson, TX 75080, USA; Email: noirritchandra@gmail.com}\ ,
+Yuan Ji\thanks{Department of Public Health Sciences, The University of Chicago, Chicago, IL 60637, USA; Email: koaeraser@gmail.com}\ ,
+and \\
+Peter M\"uller\thanks{Department of Mathematics, The University of Texas at Austin, Austin, TX 78712, USA; Corresponding email: pmueller@math.utexas.edu}\ 
+ 	}
+	\date{\today}
+}
+
+
+\begin{document}
+\maketitle
+
+\renewcommand{\thesection}{S.\arabic{section}}
+\renewcommand{\thesubsection}{S.\arabic{section}.\arabic{subsection}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{S.\arabic{table}}
+\setcounter{equation}{0}
+\renewcommand{\theequation}{S.\arabic{equation}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S.\arabic{figure}}
+
+\clearpage\newpage
+
+\section{Specific Forms of Similarity Score} \label{sec:spe_form_score}
+For \textbf{continuous covariates}, we define 
+\[
+s_d(x_{ud}, x_{u'd}) =  k(x_{ud} - x_{u'd}) \equiv  e^{- \frac{1}{\gamma_d^2} (x_{ud} - x_{u'd})^2},
+\]
+with a scale factor $\gamma_d$.
+% where $\gamma_d^2$ controls the decay of similarity with increasing distance.
+For \textbf{binary covariates},
+\[
+s_d(x_{ud}, x_{u'd}) =  \bone(x_{ud} = x_{u'd}),
+\]
+where $\bone(\cdot)$ is the indicator function.
+% that equals 1 if the covariate values match and 0 otherwise.
+For \textbf{categorical covariates},
+\[
+s_d(x_{ud}, x_{u'd}) =  |x_{ud} - x_{u'd}|,
+\]
+where $x_{ud}$ and $x_{u'd}$ are both proportions.
+For \textbf{ordinal covariates},
+\[
+s_d(x_{ud}, x_{u'd}) =  1 -  \frac{|x_{ud} - x_{u'd}|}{E_d},
+\]
+where $E_d$ is the total number of levels for covariate $d$.
+For \textbf{composite covariates},
+\[
+s_d(x_{ud}, x_{u'd}) = s^*(x_{ud}, x_{u'd}),
+\]
+where $s^*(x_{ud}, x_{u'd})$ accounts for partial matches:
+\[
+s^*(x_{ud}, x_{u'd}) = 
+\begin{cases} 
+      1, & \text{if $x_{ud}$ and $x_{u'd}$ are fully matched}, \\ 
+      \frac{1}{2}, & \text{if they are partially matched}, \\
+      0, & \text{if they are disjointed}.
+\end{cases}
+\]
+
+
+\section{Posterior Computation} \label{sec:pos_computation}
+Posterior inference is performed using MCMC methods, specifically employing a combination of Metropolis-Hastings (MH) and Gibbs sampling  transition probabilities.  The following updates are implemented in each iteration:
+
+\begin{enumerate}
+    \item \textbf{Update $a$}: The shape parameter $a$ is updated using  a MH transition probability  with a log-normal proposal distribution. 
+    Specifically, a proposed value $a'$ is sampled from $a' \sim \text{LogNormal}(\log(a), \sigma^2_{\text{proposal}})$. The acceptance probability is calculated as  $\min{1, r}$ with 
+\[
+r = \frac{p(a' \mid \bth^\star, b, \alpha_a, \beta_a) q(a \mid a')}{p(a \mid \bth^\star, b, \alpha_a, \beta_a) q(a' \mid a)},
+\]
+where $p( \cdot \mid \bth^\star, b, \alpha_a, \beta_a)$ is the posterior density combining the gamma prior and the likelihood from $\theta_k^\star \mid \rho \sim \text{Gamma}(a, b)$, and $q(\cdot \mid \cdot)$ is the log-normal proposal density. The proposed value $a'$ is accepted with probability $\min(1, r)$; otherwise, the current value of $a$ is retained. 
+
+
+    \item \textbf{Update $b$}: The rate parameter $b$ is updated using Gibbs sampling from the conditional posterior distribution:
+    \[
+    b \sim \text{Gamma}(aK + \alpha_b, \sum_{k} \ths_k + \beta_b),
+    \]
+    where $K$ is the current number of clusters.
+
+    \item \textbf{Update $\rho$}: The partition $\rho$ is updated based on Algorithm 8 from \citet{neal2000markov}, which is realized by updating the latent cluster membership indicator $c_u$ for each unit $u$. The full conditional probability of $c_u = h$, where $h = 1, \ldots, K^{-u}, K^{-u}+1, \ldots, K^{-u}+m$, is given by:
+    \[
+    \Pr(c_u = h \mid -) =
+    \begin{cases}
+      \text{Poi}(y_u; t_u \theta_h^{\star}) \frac{c(S_h^{-u} \bigcup \{u\}) \widetilde{g}(\bX_h^{\star o (-u)} \bigcup \{\bx_u^o\})}{c(S_h^{-u}) \widetilde{g}(\bX_h^{\star o (-u)})}, & h = 1, \ldots, K^{-u}, \\
+      \text{Poi}(y_u; t_u \theta_{\text{new}, h}^{\star}) c(\{u\}) \widetilde{g}(\{\bx_u^o\}) / m, & h = K^{-u}+1, \ldots, K^{-u}+m,
+    \end{cases}
+    \]
+    where all the symbols with the superscript $-u$ or $(-u)$ correspond to the partition $\rho^{-u}$  of all units excluding unit $u$:  %other than unit $u$: 
+    \begin{itemize}
+        \item $K^{-u}$: The number of clusters in $\rho^{-u}$.
+        \item $S_k^{-u}$: Cluster $k$ in $\rho^{-u}$.
+        \item $\bX_h^{\star o (-u)}$: The observed covariate values for units assigned to cluster $k$ in $\rho^{-u}$.
+    \end{itemize}
+    Here, $m$ is a prespecified number of auxiliary components, and $\theta_{\text{new}, h}^{\star}$ is is a cluster-specific incidence rate for a newly proposed cluster, sampled from a $\text{Gamma}(a, b)$ distribution.
+
+    \item \textbf{Update $\bth^{\star}$}: For each cluster $k$, the cluster-specific incidence rate $\ths_k$ is updated using a Gibbs sampling transition probability from:
+    \[
+    \ths_k \sim \text{Gamma}\left(\sum_{c_u = k} y_u + a, \sum_{c_u = k} t_u + b\right).
+    \]
+\end{enumerate}
+
+\section{Pre-trial background rate} \label{sec:supp_pre_br}
+In addition to the reporting requirements  the FDA guidance \citep{us2021sponsor} also requires that a background rate be already stated in the investigator brochure as a reference before the initiation of the current study. At this stage, no patients have been enrolled, and no data from the current study are available. We begin by estimating the incidence rate for each unit \( u \).  Recalling  $c_u$ defines the cluster membership indicator for unit $u$  and then $\theta_u = \ths_{c_u}$, let $\widehat{\theta}_u = \E[\theta_u \mid \widetilde{\by}]$, where where $\widetilde{\by}$ is the available historical data. 
+% as follows 
+% \[
+% \hth_u = \sum_{k = 1}^K \E\left[\ths_k \cdot \bone(c_u = k) \mid \by, \bt, \bX^o, M, \bxi\right],
+% \]
+% where $\E\left[\ths_k \cdot \bone(c_u = k) \mid \by, \bt, \bX^o, M, \bxi\right]$ represents the posterior expectation w.r.t the marginal posterior distribution of $\ths_k$ and $c_u$. 
+Since no data from the current trial are available at this point, we only estimate incidence rates for units in $\mU \setminus \mU_1$, where $\mU$ denotes all the units in the current study and historical studies, and $\mU_1$ the units in the current study.
+
+Following the definition of $E_1$ in \eqref{M-eq:E1}, we define the background rate $\ths_0$ as
+\begin{equation} \label{eq:back_undef}
+    \ths_0 = \frac{1}{L_1} \sum_{u \in \mU_1}\sum_{u' \in \mU \setminus \mU_1} w_{uu'}\hth_{u'}
+\end{equation}
+However, the weight $w_{uu'}$ cannot be directly computed due to the  still missing  of current study data. To address this, we propose defining the weights based on covariates derived from the common eligibility criteria shared by the historical and current studies. 
+
+For each unit $u$, let $\bx^e_u$ denote its covariate vector associated with eligibility criteria. We compute the pairwise similarity $\ts(\bx^e_u,\bx^e_{u'})$. Similar to \eqref{M-eq:pairwise_similarity}, $\bxi^e$ is used to emphasize or downplay specific eligibility covariates within the eligibility criteria, i.e., their relative weights. 
+% \note{I am not quite sure what $\bxi^e$ is here. Maybe elaborate a bit? --Y } 
+For simplicity, we write $\ts^e_{uu'}$. The weight is then defined as, for each $u \in \mU_1$ and $u' \in \mU \setminus \mU_1 $,
+% \begin{equation} \label{eq:unit_similar_eligibility}
+$$w^e_{uu'} = \frac{\ts^e_{uu'}}{\sum_{u' \in \mU \setminus \mU_1} \ts^e_{uu'}}.$$
+% \end{equation}
+
+By replacing $w_{uu'}$ in \eqref{eq:back_undef} with the eligibility-based similarity weight
+$w^e_{uu'}$, the background rate $\ths_0$ becomes computable even before the current study begins.
+
+% \begin{itemize}
+%     \item $\rho^{-u}$ denotes the current partition excluding unit $u$.
+%     \item $K^{-u}$ is the number of clusters in $\rho^{-u}$.
+%     \item $m$ is the number of auxiliary components introduced to propose potential new clusters.
+%     \item $S_h^{-u}$ refers to cluster $h$ in the partition $\rho^{-u}$.
+%     \item $\theta_{\text{new}, h}^{\star}$ is a cluster-specific parameter for a newly proposed cluster, sampled from $\text{Gamma}(a, b)$.
+%     \item $\widetilde{g}(\bX_h^{\star o (-u)} \bigcup \{\bx_u^o\})$ is the similarity function computed over the observed covariate data in the updated cluster.
+% \end{itemize}
+
+\newpage
+\section{Analysis Settings and Additional Results} \label{sec:analysis_res}
+
+Table \ref{tab:data_set1} presents the analysis dataset for the atopic dermatitis case study, interventions and key covariates. 
+% Table \ref{tab:cov_xi} summarizes the types of covariates, their corresponding relative weights $\xi_d$ used in the atopic dermatitis case study and simulation study.
+
+Figures~\ref{fig:analysis_res_additional} and \ref{fig:analysis_res_cai} present posterior summaries of AE incidence rates for the atopic dermatitis case study under alternative modeling approaches. Figure~\ref{fig:analysis_res_additional} shows forest plots based on the PPMx model with different prior specifications: (a) using a fixed total mass parameter $M=10$, and (b) using a hyperprior  $\text{Gamma}(0.001,0.001)$ on both hyperparameters  $a$ and $b$. Figure~\ref{fig:analysis_res_cai} displays results from the model proposed in \citet{cai2010meta}, implemented with the analysis settings detailed in Section~\ref{sec:cai2010}. Each plot displays posterior mean incidence rates with 95\% credible intervals by unit or treatment arm.
+
+
+\begin{sidewaystable}[!htb]
+    \scriptsize
+    \centering
+    \caption{\scriptsize Analysis dataset for the atopic dermatitis case study. Values of empirical IRs are scaled by \(10^{-4}\) and rounded to two decimal places for readability. The unit labeled ``200mg-50mg'' represents a regimen of ritlecitinib, consisting of a 200 mg daily loading dose followed by a 50 mg daily maintenance dose. The exact follow-up times for NCT03715829 and NCT03732807 are not available. To approximate patient-time for these studies, we use the number of patients multiplied by the average follow-up time derived from the other studies in the dataset.}
+    \label{tab:data_set1}
+    \begin{tabular}{llllllrrrrr}
+\hline
+        NCT &           Phase &                     Condition & Intervention &       Dose &                  stgAge &   n &  male &     t &  SAE & Empirical IR \\
+\hline
+NCT03575871 &         phase 3 &             Atopic Dermatitis &      Placebo &         & CHILD,ADULT,OLDER\_ADULT &  78 &    47 &  5257 &    1 &     1.90 \\
+NCT03575871 &         phase 3 &             Atopic Dermatitis &  Abrocitinib &      100mg & CHILD,ADULT,OLDER\_ADULT & 158 &    94 & 12419 &    5 &     4.03 \\
+NCT03575871 &         phase 3 &             Atopic Dermatitis &  Abrocitinib &      200mg & CHILD,ADULT,OLDER\_ADULT & 155 &    88 & 12617 &    2 &     1.59 \\
+NCT02780167 &         phase 2 &             Atopic Dermatitis &      Placebo &         &       ADULT,OLDER\_ADULT &  56 &    21 &  4589 &    2 &     4.36 \\
+NCT02780167 &         phase 2 &             Atopic Dermatitis &  Abrocitinib &       10mg &       ADULT,OLDER\_ADULT &  49 &    21 &  4056 &    2 &     4.93 \\
+NCT02780167 &         phase 2 &             Atopic Dermatitis &  Abrocitinib &       30mg &       ADULT,OLDER\_ADULT &  51 &    22 &  4412 &    0 &     0 \\
+NCT02780167 &         phase 2 &             Atopic Dermatitis &  Abrocitinib &      100mg &       ADULT,OLDER\_ADULT &  56 &    31 &  5188 &    3 &     5.78 \\
+NCT02780167 &         phase 2 &             Atopic Dermatitis &  Abrocitinib &      200mg &       ADULT,OLDER\_ADULT &  55 &    28 &  5602 &    2 &     3.57 \\
+NCT03349060 &         phase 3 &             Atopic Dermatitis &      Placebo &         & CHILD,ADULT,OLDER\_ADULT &  77 &    49 &  5713 &    4 &     7.00 \\
+NCT03349060 &         phase 3 &             Atopic Dermatitis &  Abrocitinib &      100mg & CHILD,ADULT,OLDER\_ADULT & 156 &    90 & 12277 &    5 &     4.07 \\
+NCT03349060 &         phase 3 &             Atopic Dermatitis &  Abrocitinib &      200mg & CHILD,ADULT,OLDER\_ADULT & 154 &    81 & 12243 &    5 &     4.08 \\
+NCT03715829 &         phase 2 & Active Non-segmental Vitiligo &      Placebo &         &       ADULT,OLDER\_ADULT &  66 &    40 &  5329 &    1 &     1.88 \\
+NCT03715829 &         phase 2 & Active Non-segmental Vitiligo & Ritlecitinib & 200mg-50mg &       ADULT,OLDER\_ADULT &  65 &    30 &  5248 &    0 &     0 \\
+NCT03715829 &         phase 2 & Active Non-segmental Vitiligo & Ritlecitinib & 100mg-50mg &       ADULT,OLDER\_ADULT &  67 &    31 &  5410 &    0 &     0 \\
+NCT03715829 &         phase 2 & Active Non-segmental Vitiligo & Ritlecitinib &       50mg &       ADULT,OLDER\_ADULT &  67 &    39 &  5410 &    1 &     1.85 \\
+NCT03715829 &         phase 2 & Active Non-segmental Vitiligo & Ritlecitinib &       30mg &       ADULT,OLDER\_ADULT &  50 &    28 &  4037 &    1 &     2.48 \\
+NCT03715829 &         phase 2 & Active Non-segmental Vitiligo & Ritlecitinib &       10mg &       ADULT,OLDER\_ADULT &  49 &    25 &  3956 &    1 &     2.53 \\
+NCT03732807 & phase 2,phase 3 &               Alopecia Areata &      Placebo &         & CHILD,ADULT,OLDER\_ADULT & 131 &    86 & 10577 &    3 &     2.84 \\
+NCT03732807 & phase 2,phase 3 &               Alopecia Areata & Ritlecitinib &       10mg & CHILD,ADULT,OLDER\_ADULT &  62 &    43 &  5006 &    2 &     3.99 \\
+NCT03732807 & phase 2,phase 3 &               Alopecia Areata & Ritlecitinib &       30mg & CHILD,ADULT,OLDER\_ADULT & 132 &    80 & 10658 &    1 &     0.94 \\
+NCT03732807 & phase 2,phase 3 &               Alopecia Areata & Ritlecitinib &       50mg & CHILD,ADULT,OLDER\_ADULT & 130 &    71 & 10496 &    0 &     0 \\
+NCT03732807 & phase 2,phase 3 &               Alopecia Areata & Ritlecitinib & 200mg-30mg & CHILD,ADULT,OLDER\_ADULT & 130 &    85 & 10496 &    0 &     0 \\
+NCT03732807 & phase 2,phase 3 &               Alopecia Areata & Ritlecitinib & 200mg-50mg & CHILD,ADULT,OLDER\_ADULT & 132 &    81 & 10658 &    4 &     3.75 \\
+\hline
+\end{tabular}
+\end{sidewaystable}
+
+
+\clearpage\newpage
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/forest_IR_M10.png}
+    \caption{PPMx with total mass $M = 10$}\label{fig:analysis_PPMx_M10}
+    \end{subfigure}
+    \begin{subfigure}{.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/forest_IR_alpha_beta001.png} 
+    \caption{PPMx with hyperprior $\text{Gamma}(0.001,0.001)$ }\label{fig:analysis_PPMx_001}
+    \end{subfigure}
+    \caption{Forest plot of posterior mean AE incidence rates by unit, with 95\% credible intervals, for the atopic dermatitis case study. (a) PPMx with total mass $M  = 10$ in the cohesion function $c(S_k)$. (b) PPMx with hyperprior $\text{Gamma}(0.001,0.001)$ on both hyperparameters $a$ and $b$.}
+    \label{fig:analysis_res_additional}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.6\linewidth]{figs/forest_IR_cai.png}
+    \caption{Forest plot of posterior mean AE incidence rates by treatment arm, with 95\% credible intervals, for the atopic dermatitis case study using the proposed model in \citet{cai2010meta} with the analysis settings described in Section~\ref{sec:cai2010}.}
+    \label{fig:analysis_res_cai}
+\end{figure}
+
+\clearpage\newpage
+\section{Simulated Scenarios} \label{sec:sim_sc}
+Table \ref{tab:sim_sc} summarizes the simulation scenarios used in Section~\ref{M-sec:sim}, including scaled hypothetical incidence rates and simplified treatment unit labels for similarity measurement.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Simulation scenarios used in Section \ref{M-sec:sim}. Values of hypothetical IRs are scaled by \(10^{-4}\) and rounded to two decimal places for readability. The unit labeled ``200mg-50mg'' represents a regimen of ritlecitinib, consisting of a 200 mg daily loading dose followed by a 50 mg daily maintenance dose. For simplicity, we treat this unit as 200 mg and measure similarity accordingly. This approach is applied to other similar units as well.}
+  \smallskip
+        \begin{tabular}{lllrrrrr}
+    \hline
+    \multicolumn{1}{c}{\multirow{2}[4]{*}{NCT}} & \multicolumn{1}{c}{\multirow{2}[4]{*}{Intervention}} & \multicolumn{1}{c}{\multirow{2}[4]{*}{Dose}} & \multicolumn{1}{c}{\multirow{2}[4]{*}{n}} & \multicolumn{1}{c}{\multirow{2}[4]{*}{t}} & \multicolumn{3}{c}{Hypothetical IR} \\
+\cline{6-8}          &       &       &       &       & \multicolumn{1}{l}{Scenario 0} & \multicolumn{1}{l}{Scenario 1} & \multicolumn{1}{l}{Scenario 2} \\
+    \hline
+    NCT03575871 & Placebo &       & 78    & 5257  & 3     & 6     & 3 \\
+    NCT03575871 & Abrocitinib & 100mg & 158   & 12419 & 3     & 5.53  & 6.91 \\
+    NCT03575871 & Abrocitinib & 200mg & 155   & 12617 & 3     & 6.36  & 7.95 \\
+    NCT02780167 & Placebo &       & 56    & 4589  & 3     & 3     & 3 \\
+    NCT02780167 & Abrocitinib & 10mg  & 49    & 4056  & 3     & 2.76  & 3.45 \\
+    NCT02780167 & Abrocitinib & 30mg  & 51    & 4412  & 3     & 4.08  & 5.1 \\
+    NCT02780167 & Abrocitinib & 100mg & 56    & 5188  & 3     & 5.53  & 6.91 \\
+    NCT02780167 & Abrocitinib & 200mg & 55    & 5602  & 3     & 6.36  & 7.95 \\
+    NCT03349060 & Placebo &       & 77    & 5713  & 3     & 3     & 3 \\
+    NCT03349060 & Abrocitinib & 100mg & 156   & 12277 & 3     & 5.53  & 6.91 \\
+    NCT03349060 & Abrocitinib & 200mg & 154   & 12243 & 3     & 6.36  & 7.95 \\
+    NCT03715829 & Placebo &       & 66    & 5329  & 3     & 3     & 3 \\
+    NCT03715829 & Ritlecitinib & 200mg-50mg & 65    & 5248  & 3     & 3     & 3 \\
+    NCT03715829 & Ritlecitinib & 100mg-50mg & 67    & 5410  & 3     & 3     & 3 \\
+    NCT03715829 & Ritlecitinib & 50mg  & 67    & 5410  & 3     & 3     & 3 \\
+    NCT03715829 & Ritlecitinib & 30mg  & 50    & 4037  & 3     & 3     & 3 \\
+    NCT03715829 & Ritlecitinib & 10mg  & 49    & 3956  & 3     & 3     & 3 \\
+    NCT03732807 & Placebo &       & 131   & 10577 & 3     & 3     & 3 \\
+    NCT03732807 & Ritlecitinib & 10mg  & 62    & 5006  & 3     & 3     & 3 \\
+    NCT03732807 & Ritlecitinib & 30mg  & 132   & 10658 & 3     & 3     & 3 \\
+    NCT03732807 & Ritlecitinib & 50mg  & 130   & 10496 & 3     & 3     & 3 \\
+    NCT03732807 & Ritlecitinib & 200mg-30mg & 130   & 10496 & 3     & 3     & 3 \\
+    NCT03732807 & Ritlecitinib & 200mg-50mg & 132   & 10658 & 3     & 3     & 3 \\
+    \hline
+    \end{tabular}%
+  \label{tab:sim_sc}%
+\end{table}%
+
+
+
+\clearpage\newpage
+\section{Model and Decision Problem of \citet{cai2010meta}} \label{sec:cai2010}
+
+Let $j = 1, \ldots, J$ index available studies, 
+comprising the current study ($j = 1$) and $J - 1$ historical studies. 
+Each study has two treatment arms: a control arm ($i = 0$) and a treated arm ($i = 1$). For each study $j$ and treatment arm $i$, let $Y_{ij}$ denote the number of adverse events observed during the total exposure time $t_{ij}$. We assume $Y_{ij} \sim \text{Poisson}(t_{ij}\theta_{ij})$, where $\theta_{ij}$ is the incidence rate.
+
+
+\citet{cai2010meta} proposed a random relative risk model of the form
+\begin{equation}
+    \theta_{ij} = \xi_j \exp(\tau_j A_{ij}),
+\end{equation}
+where $A_{ij}$ is a binary indicator ($A_{ij}=1$ for the treated arm, 0 for the control arm). In this framework, the random effect $\xi_j$ is assumed to follow a $\text{Gamma}(\alpha,\beta)$ distribution, and the log relative risk $\tau_j$ is assumed to follow a normal distribution $N(\mu, \sigma^2)$. We place non-informative priors on all the parameters in the model. Specifically, we let
+\begin{align*}
+    \mu \sim \text{Uniform}(-10^6,10^6), \quad \sigma \sim \text{Uniform}(0,10^6), \\
+    \alpha \sim \text{Uniform}(0,10^6), \quad \beta \sim \text{Uniform}(0,10^6).
+\end{align*}
+
+For the desired comparison, we augment the inference model with  rules based on decision boundaries of \eqref{M-eq:pi_unblind} and \eqref{M-eq:pi_trt_ctrl}, using the following two probabilities and thresholds
+
+% Under unblinding, the original decision rules in \eqref{eq:pi_unblind} and \eqref{eq:pi_trt_ctrl} (i.e., $\pi_2$ and $\pi_3$) become
+\begin{equation}
+    \pi_2 \equiv \Pr\!\left(\theta_{11} > \frac{1}{2J - 1}\left[\theta_{10} + \sum_{j=2}^I\sum_{i=0,1}\theta_{ij}\right] + \delta \quad \Bigg| \quad \mathbf{y},  \mathbf{t}\right) > \lambda_2,
+\end{equation}
+\begin{equation}
+    \pi_3 \equiv \Pr\!\left(\theta_{11} > \theta_{10} + \delta \quad \Bigg| \quad \mathbf{y},  \mathbf{t}\right) > \lambda_3.
+\end{equation}
+
+% Since \citet{cai2010meta} did not investigate the blinding scenario, we extend their model to handle the case where only the total number of events and total exposure time for the current study ($i = 1$) are known. In this setting, we assume there is a single rate $\theta_1$ for the current study and thus let
+% \begin{align}
+%     \theta_1 &= \xi_1 e^{\tau_1}, \\
+%     \theta_{ij} &= \xi_i e^{\tau_i T_{ij}}, \quad i = 2, \ldots, I.
+% \end{align}
+% The corresponding decision rule under blinding (originally in \eqref{eq:pi_blind}) becomes
+% \begin{equation}
+%     \pi_1 \equiv \Pr\!\left( \theta_1 > \frac{1}{2(I - 1)}\sum_{i=2}^I\sum_{j=0,1} \theta_{ij}  + \delta \Bigg| \mathbf{y}, \mathbf{X}^o, \mathbf{t}\right) > \lambda_1.
+% \end{equation}
+
+\clearpage\newpage
+\section{Model and Decision Problem of \citet{mukhopadhyay2018bayesian}} \label{sec:mukhopadhyay2018}
+Let $j = 1, \ldots, J$ index available studies, 
+comprising the current study ($j = 1$) and $J - 1$ historical studies. 
+Each study has two treatment arms: a control arm ($i = 0$) and a treated arm ($i = 1$). For each study $j$ and treatment arm $i$, let $Y_{ij}$ denote the number of adverse events observed during the total exposure time $t_{ij}$. 
+
+% We assume $Y_{ij} \sim \text{Poisson}(t_{ij}\theta_{ij})$, where $\theta_{ij}$ is the incidence rate.
+
+\citet{mukhopadhyay2018bayesian} only consider inference under blinding. Instead of having separate data for the treated and control arms, only the combined event count $Y_{\cdot 1} = Y_{01} + Y_{11}$, the total exposure time $t_{\cdot 1} = t_{01} + t_{11}$, the ratio of exposure times, $k = t_{11} / t_{01}$ are assumed to be known. 
+They assume the known background rate
+They model the total event count as 
+\begin{equation}
+    Y_{\cdot 1} \sim \text{Poisson}\left(\theta_0^* \cdot t_{\cdot 1} \cdot \frac{rk + 1}{k + 1}\right)
+\end{equation}
+where $r$ can be also represented by $r = \frac{p}{k(1-p)}$, with $p$ denoting the probability that an adverse event (AE) originates from the treated arm. \citet{mukhopadhyay2018bayesian} recommend using a non-informative prior on $p$, such as Beta(0.5, 0.5) or U(0, 1). In this manuscript, we adopt U(0, 1).
+
+They comment
+The background rate, denoted as $\theta_0^*$, can be obtained, for example, by Bayesian meta-analysis to combine information from multiple historical studies. Specifically, we implement the following Bayesian meta-analysis to estimate $\theta_0^*$.
+We assume, for $j = 2, \ldots, J$,
+\begin{equation}
+    \begin{aligned}
+        Y_{0j} \sim \text{Poisson}\left(\theta_{0j} t_{0j}\right) \\
+        \log(\theta_{0j}) \sim N(\mu, \sigma^2)
+    \end{aligned}
+\end{equation}
+Priors are placed on the hyperparameters $\mu$ and $\sigma$ as follows:
+\[
+\mu \sim \text{Uniform}(-1000,1000), \quad \sigma \sim \text{Uniform}(0,100)
+\]
+Therefore, the background rate $\theta_0^*$ is then computed as the average of the posterior means of the incidence rates $\theta_{0j}$ from the control arms of the historical trials:
+\begin{equation}
+    \ths_0 = \frac{1}{J- 1} \sum_{j = 2}^J E[\theta_{0j} \mid Y_{0j}, t_{0j}, j = 2, \ldots, J]
+\end{equation}
+
+For the comparison of Table \ref{M-tab:sim_res},  we recommend unblinding if 
+\begin{equation}
+    \pi_1 \equiv \Pr\left( r \ths_0  > \ths_0 + \delta \mid  Y_{\cdot 1}, t_{\cdot 1}\right) > \lambda_1,
+\end{equation}
+
+\clearpage\newpage
+\bibliographystyle{apalike}
+\bibliography{AE_monitor}
+
+\end{document}

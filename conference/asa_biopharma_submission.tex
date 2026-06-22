@@ -1,0 +1,544 @@
+\documentclass[12pt]{article}
+\input{colors.tex}
+
+% \textwidth 7in%
+% \textheight 9in%
+% \oddsidemargin -.3in%
+% \evensidemargin -.3in%
+% \topmargin -.4in%
+\renewcommand{\baselinestretch}{2}
+\usepackage[margin=1in]{geometry}
+
+\usepackage{natbib}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{amsmath}
+\usepackage{bbm}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{rotating} 
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{subcaption}
+\usepackage{xr-hyper} % use xr-hyper if using hyperref
+\externaldocument[S-]{biometrics_supp} 
+
+\newcommand{\bx}{\boldsymbol{x}}
+\newcommand{\bX}{\boldsymbol{x}}
+\newcommand{\by}{\boldsymbol{y}}
+\newcommand{\bt}{\boldsymbol{t}}
+\newcommand{\bxi}{\boldsymbol{\xi}}
+\newcommand{\bth}{\boldsymbol{\theta}}
+
+\newcommand{\ths}{\theta^\star}
+\newcommand{\hth}{\widehat{\theta}}
+
+\newcommand{\tg}{\widetilde{g}}
+\newcommand{\ts}{\widetilde{s}}
+\newcommand{\tXi}{\widetilde{\Xi}}
+\newcommand{\tP}{\text{Poisson}}
+
+\newcommand{\mU}{\mathcal{U}}
+\newcommand{\wmU}{\widetilde{\mathcal{U}}}
+\newcommand{\wL}{\widetilde{L}}
+\newcommand{\E}{\mathbbm{E}}
+\newcommand{\bone}{\mathbbm{1}}
+\newcommand{\mT}{\mathcal{T}}
+\newcommand{\mD}{\mathcal{D}}
+
+{
+	\title{\bf Monitoring Adverse Events Through Bayesian Nonparametric Clustering Across Studies
+ 	}
+    \author{}
+    \date{}
+}
+
+
+\begin{document}
+\maketitle
+
+\vspace{-2.5cm}
+\begin{abstract}
+We introduce a Bayesian nonparametric inference approach for aggregate adverse event (AE) monitoring across studies.
+The proposed model  seamlessly integrates  external data from historical trials to define a relevant background rate  and accommodates varying levels of covariate granularity (ranging from patient-level details to study-level aggregated summary data). Inference is based on a covariate-dependent product partition model (PPMx). A central element of the model is the ability to group experimental units with similar profiles. 
+We introduce a pairwise similarity measure,  with which  we   set up a random partition of  experimental units with comparable covariate profiles, thereby improving the precision of AE rate estimation.
+Importantly,  the  proposed  framework supports real-time safety monitoring under blinding with a seamless transition to unblinded analyses when indicated. Using one case study and simulation studies, we demonstrate the model’s  ability to detect safety signals and assess risk under diverse trial scenarios. 
+
+\end{abstract}
+\textbf{\textit{Keywords}}: Covariate-dependent clustering; Historical data integration; Product partition models;  RWD; RWE.  
+
+\section{Introduction}
+
+We introduce an inference model with an multi-resolution structure that incorporates external data to monitor aggregate adverse event (AE) rates  in clinical trials.
+Building on this model, we propose inference to compare AE incidence rates in  an ongoing clinical trial to  a background rate constructed from external data, such as  historical trials. The model adjusts for heterogeneity across studies and cohorts by accounting for covariates, such as treatment, dose, age, indications, and other relevant characteristics. To integrate data with varying levels of granularity, ranging from patient-level information to study-level aggregated summaries,
+the proposed model defines experimental units as the fundamental elements for analysis by study, treatment arms or other cohorts. These units may correspond to distinct combinations of covariates in patient-level data,  covariate-defined cohorts, or entire studies, depending on the available aggregation of AE rates.
+Borrowing of strength is achieved by clustering units with similar covariate profiles; the cluster arrangement is treated as random element, and all inference is marginalized over clustering uncertainty. This enables more robust AE monitoring through coherent integration of external data.
+Methodologically, the model performs regression of AE rates with covariate summaries of varying dimension. The resulting posterior model provides decision boundaries that formalize the decision process described in FDA guidance \citep{us2021sponsor}, including inference on the relevant background rate.
+
+
+Randomized controlled trials (RCTs) are the gold standard for evaluating treatment efficacy and safety, as randomization allows differences in outcomes to be attributed to treatment assignment.
+Safety monitoring is integral to RCTs, both to protect participants and to ensure that efficacy findings remain clinically meaningful in the presence of AEs.
+The U.S. FDA emphasizes robust safety assessment and encourages aggregate analyses of anticipated AEs and increases in serious suspected adverse reactions \citep{us2021sponsor}. 
+Anticipated AEs arise from underlying disease or background factors, whereas serious suspected adverse reactions are serious events for which the investigational drug cannot be ruled out as a cause.
+Figure~\ref{fig:flowchart} shows a redrawn version of the FDA’s aggregate analysis  framework \citep{us2021sponsor}, included here for clarity and consistency with the regulatory reporting context. 
+To meet regulatory expectations and address increasingly complex RCT designs, advanced safety monitoring approaches are essential and ideally integrate trial data with historical information to improve signal detection and provide a more comprehensive assessment of treatment safety \citep{barnes2021risk}.
+
+
+There is a growing literature on incorporating historical trials into safety monitoring.
+\citet{cai2010meta} use meta-analytic Poisson models to assess risks for rare adverse events. 
+\citet{french2012using} propose a Bayesian framework that incorporates historical control data for early safety monitoring and provides calibrated decision rules.
+\citet{mukhopadhyay2018bayesian}  develop a two-step Bayesian procedure for blinded safety monitoring that screens for safety signals using Poisson-based posterior probabilities and performs sensitivity analyses using historical data.
+\citet{brock2023bayesian} introduce a Bayesian safety-signal monitoring approach for blinded RCTs using meta-analytic predictive priors informed by historical data.
+\citet{phillips2020statistical} review AE analysis methods, several of which incorporate historical or external data, highlighting the value of prior information for rare or emerging AEs.
+
+
+Although most existing methods adjust for heterogeneity in historical datasets, they typically do not incorporate trial‐specific features and instead impose a uniform level of information borrowing across studies.
+To address this, we build on the covariate-dependent product partition model (PPMx) introduced by [reference removed] and [reference removed], defining covariate-dependent random partitions of experimental units so that units with similar covariate profiles are more likely to cluster and thus borrow strength.
+We use the pairwise similarity coefficient of \citet{gower1971general}, following \citet{dahl2017random}, to quantify covariate similarity. For comparing clinical studies or patient subpopulations, pairwise similarity among units provides an interpretable measure of closeness.
+In this manuscript, we introduce PPMx that employs a cluster-level similarity function based on average pairwise similarity. Finally, the framework is designed to transition seamlessly between blinded and unblinded monitoring, preserving trial integrity while enabling timely safety signal identification.
+
+In addition to leveraging historical trials and covariate-dependent clustering, our framework emphasizes the construction and use of background rates, defined as the expected incidence of specific adverse events in the study population independent of drug exposure. Background rates provide essential context for determining whether observed AEs are drug-related or naturally occurring \citep{us2021sponsor}, and are typically obtained from external sources such as historical trials, epidemiological studies, or electronic health records \citep{hennessy2011pharmacoepidemiology}. In our approach, these rates are estimated within the model-based inference framework by accounting for similarities between units in the current trial and those in historical datasets.
+
+
+The remainder of this paper is organized as follows. Section \ref{sec:motivating_app} presents the motivating application. Section \ref{sec:inference_model} describes the proposed inference model and its covariate-dependent clustering structure. Section \ref{sec:decision_problem} outlines the decision problems for safety monitoring. Section \ref{sec:results} reports the empirical results from the case study. Section \ref{sec:sim} presents the simulation results. Section \ref{sec:discussion} concludes with a discussion and future directions.
+
+
+\section{Motivating Application: Atopic Dermatitis} \label{sec:motivating_app}
+
+The motivating example is a hypothetical repetition of a study investigating immunomodulatory treatments for atopic dermatitis and alopecia areata (NCT03575871). 
+External data come from four earlier trials of the same conditions (NCT02780167, NCT03349060, NCT03715829, and NCT03732807), all registered on ClinicalTrials.gov.
+Atopic dermatitis and alopecia areata are immune-mediated dermatological conditions affecting a substantial proportion of the population, motivating continued research on effective and safe therapies.
+
+These studies share strong similarities in design: each is a randomized, placebo-controlled trial in adolescents and adults (aged $\geq$12 years) evaluating oral immunomodulatory agents. Endpoints focus on established dermatological outcomes, such as symptom improvement in atopic dermatitis and hair regrowth in alopecia areata. The consistency in study structure, populations, interventions, and AE monitoring makes these trials a coherent dataset for the proposed framework, which enables principled borrowing of information across studies to assess heterogeneity and estimate AE incidence rates.
+
+\section{Inference Model}\label{sec:inference_model}
+
+
+\subsection{Notation and Data Structure} 
+We begin by introducing the notation used to define studies, covariates, experimental units at different aggregation levels, clustering of units, and cluster-specific incidence rates.
+Let $j = 1, \ldots, J$ index all studies, 
+including the current study and historical studies. The current study (\( j = 1 \)) is the primary focus and typically  includes
+patient-level data. 
+For other studies \((j = 2, \ldots, J)\), AE data may be available only at different  resolutions:  
+\textbf{(1)} patient-level  data  (\( j = 2, \dots, J_1 \)), which  allow AE summaries reported by unique joint covariate levels; 
+\textbf{(2)}  studies providing summaries of AE outcomes stratified (marginally) by individual covariate levels 
+(\( j = J_1 + 1, \dots, J_2 \));
+\textbf{(3)} studies with only study-level summaries (\( j = J_2 + 1, \dots, J \)), such as aggregated counts and summary statistics for covariates.  We refer to (1), (2) and (3) as studies with \textbf{patient-level}, \textbf{covariate-summary} and \textbf{study-level} types of AE data.
+
+% \subsubsection{Covariates and Units}
+Let \( d \in \mD \equiv \{ 1, \dots, D\} \) index  patient covariates. 
+% the covariates of individuals or groups within a study. 
+These may include continuous variables (e.g., age), binary indicators (e.g., treatment status),   categorical,  or composite measures (e.g., multi-category conditions). For a  discrete covariate $d$, let $e = 1, \ldots, E_d$ denote its levels, where $E_d$ is the total number of the levels. For continuous covariates, $E_d = 1$. 
+\textbf{Cohorts} are subsets of patients within studies, defined based on the granularity of available data. Let $L_j$ denote the number of cohorts within study $j$. For \textbf{patient-level studies}, cohorts correspond to all unique joint covariate combinations, with $L_j = \prod_{d \in \mD} E_d$; for \textbf{covariate-summary studies}, cohorts are defined by available covariates, with $L_j = \prod_{d \in \mD'} E_d$ for some $\mD' \subset \mD$; for \textbf{study-level data}, the entire study constitutes a single cohort $L_j = 1$. This structure ensures that cohorts align with the level of detail in each study type.
+
+The fundamental experimental units for the upcoming model construction are \textbf{units}  ($u = 1, \ldots, U$),  representing individual cohorts within studies. A unit ($u \equiv (j, \ell)$) is indexed by its study ($j$) and cohort ($\ell = 1, \ldots, L_j$).
+% , where $L_j$ is the number of cohorts within study $j$. 
+% For patient-level studies, units reflect all possible combinations of covariates (). For covariate-level summaries, units correspond to levels of   a specific and pivotal covariate $d$  ($L_j =  E_d$),   while for study-level data, the entire study constitutes one unit ($L_j = 1$). 
+The total number of units is $U = \sum_{j=1}^J L_j$. For each unit $u$, let $\bx_u = (x_{u1}, \ldots, x_{uD})$ denote its $1\times D$ covariate vector. The covariate information of all the units is then represented by $\bX = \{\bx_1, \ldots, \bx_U\}$.
+Both cohorts and units refer to subsets of patients within studies in this manuscript. We use the terms interchangeably: “cohorts” aligns with familiar terminology in clinical research, while “units” provides a convenient framework for model formulation and indexing.
+
+
+% \subsubsection{AE Counts}
+ Next, we need notation for the AE outcomes.  We assume binary outcomes for AEs, which are reported as counts for corresponding patient populations within units. Let  \(\by = \{y_1, \ldots, y_U\}\) denote the observed AE counts across \( U \) units, and  \( \bt = \{t_1, \ldots, t_U\} \)
+represent the total exposure time  (or other relevant measure of exposure)  for these units. These counts form the basis for estimating AE incidence rates while accounting for exposure.
+
+% \subsubsection{Clustering of Units and Cluster-Specific Incidence Rates}
+Finally, we define some notation related to arranging units in clusters (of units). Importantly, cluster arrangements are treated as an unknown parameter, i.e., as a random quantity. 
+To capture patterns and dependencies in the data, we cluster the \( U \) units into \( K \) nonempty and exhaustive subsets. Let  $\{1,\ldots, U\} = \bigcup_{k=1}^K S_k$ denote a partition \(\rho = \{S_1, \ldots, S_K\}\) of units. We will construct the partition such that  each subset \( S_k \) contains units that are considered similar based on covariate information. The partitioning divides \( \{1, \ldots, U\} \) into disjoint subsets \( S_k \), allowing us to pool information across similar units.
+
+For each cluster \( k \), we define a cluster-specific incidence rate \( \theta_k^\star \)  as the average  rate of AEs within that cluster.  Let  \(\bth^\star = \{\theta_1^\star, \ldots, \theta_K^\star\}.\)  Throughout, we use subscript $\star$ to signify cluster-specific quantities. 
+These rates \( \theta_k^\star \) are estimated using the AE counts and exposure times within each cluster, leveraging the similarity of units in the same cluster to improve precision  and marginalizing w.r.t. the random cluster arrangement $\rho$.  We define $\theta_u$ as the incidence rate for unit $u$.  Let $\theta_u = \theta_k^\star$ for units $u$ in subset $k$. We will report inference on $\theta_u$ marginalizing w.r.t. the cluster arrangement $\rho$.  
+
+
+The random partition $\rho$, together with the cluster-specific incidence rates $\ths_k$, implements regression of AE rates on cohort-specific covariates as
+\(p(\by \mid \bx) = \int p(\by \mid \rho, \bth^\star) d p(\bth^\star) d p(\rho \mid \bx)\)
+(see later for details on the assumed probability models). The marginalization is carried out w.r.t. the posterior distribution on $\rho$ and $\bth^\star$, and always conditional on cohort-specific covariates. One important feature of setting up the regression by way of a random partition is that the partition remains well defined also with varying dimension covariate vectors. 
+We shall introduce a random partition model that makes use of available covariates, but does not require imputing or adjusting for not reported covariates. This is important in the context of AE monitoring, as not all studies and cohorts record the same sets of covariates.
+
+
+\subsection{Clustering}
+The partition $\rho$ is treated as a random variable to reflect
+uncertainty in how units should be grouped.
+ We start the model construction with a prior on $\rho$.
+We use an instance of a 
+product partition model  (PPM)
+\citep{barry1993bayesian, crowley1997product}. A PPM is
+ written as 
+\begin{equation}\label{eq:PPM}
+    p(\rho) \propto \prod_{k=1}^K c(S_k).
+\end{equation}
+where $c(S_k)$ is the cohesion function. A popular choice, \(c(S_k) =
+M (|S_k| - 1)!\) with $|S_k|$ denoting the cardinality of 
+$S_k$, corresponds to the Chinese restaurant process. The
+random partition arises from the ties of a random sample drawn from a
+Dirichlet process \citep{ferguson1973bayesian,
+quintana2003bayesian}.  The parameter $M$ controls the expected number
+of clusters.  Large $M$ encourages more clusters on average. 
+See \citet{Blasi2015tpmasi} for an
+extensive discussion of Dirichlet process random partitions  and
+their limitations. 
+
+However, the PPM \eqref{eq:PPM} does not explicitly incorporate covariate information and thus treats all units as equally likely to cluster. To address this limitation, the PPMx  [reference removed] extends the PPM by introducing a covariate-based similarity measure, which favors co-clustering of units with similar covariate profiles,  similar to the notion of a purity function in algorithmic hierarchical clustering. 
+In our framework, the PPMx prior is used to group units by their covariate profiles. These clusters will later allow us to introduce cluster-specific AE incidence rates. The PPMx prior takes the form
+\begin{equation}\label{eq:ppmx_prior}
+    p(\rho) \propto \prod_{k=1}^K c(S_k) g(\bX_k^{\star}),
+\end{equation}
+where $\bX_k^{\star} = \{\bx_u : u \in S_k\}$ gathers the covariates of all units in cluster $k$. The similarity function $g(\bX_k^{\star})$ measures the homogeneity of units within each cluster based on their covariate profiles, thereby guiding the partition process to reflect observed similarities in the data.  When we want to highlight the nature of \eqref{eq:ppmx_prior} as a covariate dependent random partition we also write $p(\rho \mid \bx)$, by a slight abuse of notation ($\bx$ is not a r.v.).
+
+We construct $g(\bX_k^{\star})$ using pairwise comparisons, as these are often easier to quantify than similarities among entire sets of covariates. The cluster-level similarity is defined as
+\begin{equation} \label{eq:similarity}
+    g(\bX_k^{\star}) = \frac{1}{n_k(n_k - 1)/2} \sum_{u < u' \in S_k} s(\bx_u, \bx_{u'} ),
+\end{equation}
+where $n_k$ denotes the number of units in cluster $k$.
+The pairwise similarity score $s(\bx_u, \bx_{u'} )$ evaluates  the match of  covariates of two units $u$ and $u'$.
+Using $\bxi = \{\xi_1, \ldots, \xi_D\}$ to define relative weights of covariates,  the pairwise similarity score is  
+\begin{equation} \label{eq:pairwise_similarity}
+    s(\bx_u, \bx_{u'} ) = \frac{1}{\Xi_{uu'}} \sum_{d = 1}^D \xi_d \cdot s_d(x_{ud}, x_{u'd}),
+\end{equation}
+where $\Xi_{uu'} = \sum_{d  = 1}^D \xi_d$ normalizes the contributions of covariates. The term $s_d(x_{ud}, x_{u'd})$ quantifies the similarity with respect to  each covariate $d$.  
+In the application, we specify $\bxi = \{\xi_1, \ldots, \xi_D\}$ based on domain knowledge about predictors of AEs: the most influential covariate is assigned weight $\xi_d = 10$, and the remaining covariates receive smaller weights proportional to their perceived importance. Although heuristic, this choice is reasonably robust to moderate perturbations, as shown in the sensitivity analysis in Section~\ref{sec:sim}.
+
+The specific  choice of  $s_d(x_{ud}, x_{u'd})$ depends on the type of covariate, such as binary, continuous, or composite, and ensures flexibility in modeling diverse datasets. In some problems similarity of covariates might have to be judged for pairs or groups of variables - for example multiple biomarkers with important interactions. In that case we either evaluate one term of \eqref{eq:similarity} for the group, or - equivalently - code a new derived covariate.
+
+To handle missing covariates,
+let $O_u$ be the set of covariate indices actually observed for unit $u$, and denote $\bx_u^o = \{x_{ud} : d \in O_u\}$ the observed values.
+For units assigned to cluster $k$, the observed covariate values are $\bX_k^{\star o} =\{\bx_u^o : u \in S_k\}$, and for the entire dataset of covariates, $\bX^o = \{\bx_1^o, \ldots, \bx_U^o\}$. In this case, the similarity function \eqref{eq:similarity} is modified as $\tg(\bX_k^{\star o}) = \frac{1}{n_k(n_k-1)/2} \sum_{u < u' \in S_k} \ts(\bx_u^o, \bx_{u'}^o )$ and $\ts(\bx_u^o, \bx_{u'}^o ) = \frac{1}{\tXi_{uu'}} \sum_{d \in O_u \bigcap O_{u'}} \xi_d \cdot s_d(x_{ud}, x_{u'd}),$
+with $\tXi_{uu'} = \sum_{d \in O_u \bigcap O_{u'}} \xi_d$.
+% limits the summation to covariates observed in both units $u$ and $u'$. 
+This approach preserves the integrity of the clustering process by retaining comparability even in the presence of missing data.
+
+
+The specific form of $s_d$ is tailored to each covariate type, as detailed in Appendix \ref{sec:spe_form_score}.
+By accounting for different covariate types, these similarity functions provide a flexible measure of how closely two units resemble each other w.r.t all reported covariates.  Additional modifications for application-specific covariates can be incorporated straightforwardly.
+
+\subsubsection{Similarity of Intervention}
+Importantly,  the PPMx model  naturally supports a seamless transition
+between blinding and unblinding during safety monitoring.
+We consider treatment assignment as an additional covariate $x_{ud}$,
+coded appropriately before and after unblinding for the current study and for units from historical trials.
+
+Upon \textbf{unblinding}, the
+current study is divided into separate units based on the intervention
+arms with corresponding $x_{ud}$.
+If needed the intervention covariate is coded as two
+covariates, including a binary covariate for
+drug identity and an ordinal covariate for dose level. 
+Specifically, under unblinding, the intervention covariate for unit $u$ is denoted as
+$x_{ud} \in \mathcal{T} = \{0\} \bigcup \{(g,h):g \in \mathcal{G}, h \in \mathcal{H}_g\}.$
+where $x_{ud} = 0$ indicates placebo, and $x_{ud} = (g,h)$ represents
+drug identity $g \in \mathcal{G}$ and dose level $h \in \mathcal{H}_g = \{1, \ldots, H_g\}$,  including dose level $h$ if needed. 
+Based on this representation, the similarity of the intervention
+covariates   $x_{ud}$ and $x_{u'd}$ for two units $u$ and $u'$ is
+ defined as
+\[
+s_d(x_{ud}, x_{u'd}) =
+\begin{cases}
+1, & \text{if } x_{ud} = x_{u'd} = 0 \\
+1 - \dfrac{|h_{u} - h_{u'}|}{H_g}, & \text{if } x_{ud} = (g,h_{u}),\ x_{u'd} = (g, h_{u'}) \\
+0, & \text{if } x_{ud} = 0 \text{ and } x_{u'd} \neq 0,\ \text{or if } g_{u} \neq g_{u'}
+\end{cases}.
+\]
+
+Under \textbf{blinding} the intervention covariate for the current study
+is coded differently. It is
+coded to represent a mixture of control and treatment
+arms without explicit differentiation. This approach preserves the
+blinding while allowing the model to account for the uncertainty in
+intervention allocation.
+Specifically, under blinding we code $x_{ud}$ as a mixture,
+represented as a finite discrete distribution, 
+\( x_{ud} \sim \nu_u \), where \(
+\nu_u \) is supported on \( \mathcal{T} \) and satisfies \( \sum_{r
+  \in \mT} \nu_u(r) = 1 \) and \(\nu_u(r) \geq 0\) for all $r \in
+\mT$. The similarity of the intervention covariates of two units \( u
+\) and \( u' \) under blinding is defined as: 
+\[
+s_d^{b}(x_{ud}, x_{u'd}) =
+\begin{cases}
+s_d(x_{ud}, x_{u'd}), & \text{if both } x_{ud} \text{ and } x_{u'd} \text{ are known} \\[8pt]
+\displaystyle \sum_{r \in \mT} \nu_u(r) \cdot s_d(r, x_{u'd}), & \text{if } x_{ud} \sim \nu_u,\ x_{u'd} \text{ known} \\[8pt]
+\displaystyle \sum_{r \in \mT} \nu_{u'}(r) \cdot s_d(x_{ud}, r), & \text{if } x_{ud} \text{ known},\ x_{u'd} \sim \nu_{u'} \\[8pt]
+\displaystyle \sum_{r_1 \in \mT} \sum_{r_2 \in \mT} \nu_u(r_1)\, \nu_{u'}(r_2) \cdot s_d(r_1, r_2), & \text{if both } x_{ud} \sim \nu_u,\ x_{u'd} \sim \nu_{u'}
+\end{cases}.
+\]
+
+
+
+\subsection{Joint Distribution}
+
+% We assume $\bth^{\star}$ follows a Gamma prior distribution $\text{Gamma}(a, b)$, enabling conjugacy in the posterior computation. To provide flexibility for capturing varying incidence rates across clusters, we also place Gamma hyperpriors on $a$ and $b$,
+% \[
+% a  \sim \text{Gamma}(\alpha_a, \beta_a) \text{ and }b  \sim \text{Gamma}(\alpha_b, \beta_b).
+% \]
+% Here, we let $p(a)$ and $p(b)$ denote these hyperpriors. \note{remove this part? But I thought it's part of joint distribution.}
+
+% The joint distribution of the observed data $\by$, the partition $\rho$, the cluster-specific parameters $\bth^{\star}$, and their prior parameters $a$ and $b$ takes the form
+
+ The prior model $p(\rho)$ in \eqref{eq:ppmx_prior} is now augmented to a regression model by adding cluster specific parameters for a sampling model
+\begin{equation}\label{eq:sampling_model}
+    p(\by \mid \rho, \bth^\star) = \prod_k \prod_{u \in S_k} p(y_u \mid \theta_k^\star).
+\end{equation}
+In our case $y_u$ are the AE counts in unit $u$. The model is completed with priors for $\bth^\star$ and $\rho$. We assume gamma priors for $\ths_k$. Averaging \eqref{eq:sampling_model} w.r.t the random partition and marginalizing w.r.t $\bth^\star$ implies the desired regression.  For later reference we state the complete model:
+\begin{equation} \label{eq:joint_model}
+    \begin{aligned}
+    p(\by, \rho, \bth^{\star}, a, b) = & \ p(\by \mid \rho, \bth^{\star}) p(\bth^{\star} \mid \rho, a, b) p(\rho) p(a) p(b) \\
+    \propto & \ \prod_{k = 1}^K \left[ \left( \prod_{u \in S_k} p(y_u \mid \ths_k) \right) p(\ths_k \mid a, b) \right] \cdot p(\rho) \cdot p(a) p(b),
+\end{aligned}
+\end{equation}
+where $p(y_u \mid \ths_k)$ denotes the probability mass function of $\tP(t_u\ths_k)$ evaluated at the point $y_u$. 
+The likelihood $p(\by \mid \rho, \bth^{\star})$ models the observed AE counts, which are conditionally independent given the partition $\rho$, cluster-specific parameters $\bth^{\star}$, and exposure times $\bt$.  The partition prior $p(\rho)$ incorporates covariate information through the similarity function $\tg(\cdot)$,
+$p(\rho)  \propto \prod_{k = 1}^K c(S_k ) \tg(\bX_k^{\star o} ),$
+where $\bX_k^{\star o}  = \{\bx_u^o : u \in S_k\}$ denotes the observed covariates in cluster $k$. The function $\tg(\cdot)$ encourages clusters composed of covariate-similar units.
+
+For later use in the decision problems, we introduce the incidence rate of unit $u$ as $\theta_u$ and introduce the latent cluster membership indicator $c_u$. Given $c_u = k$,  $\theta_u = \ths_k$. Consequently,  the likelihood in \eqref{eq:joint_model}  for each unit $u$ becomes
+$y_u \mid \bth^{\star}, c_u = k  \sim \tP( t_u \ths_k).$
+Posterior inference is performed using Markov chain Monte Carlo (MCMC) methods. Additional computational details are omitted for space but are available upon request.
+
+
+\section{Decision Problems}
+\label{sec:decision_problem}
+
+The inference model in \eqref{eq:joint_model} implements multi-resolution regression, enabling borrowing of strength across units with similar covariates while using only the covariates available for each unit. Posterior inference provides unit-specific incidence rate estimates. However, parameter estimation is only part of the inference problem; decision making is equally essential. In aggregated AE monitoring, decision making is the primary goal. The objective is to evaluate the safety profile of the current study relative to external data and to recommend decisions on study unblinding and mandatory reporting of potential safety concerns.
+
+\subsection{Decision Boundaries} \label{sec:dec_bound}
+
+We formalize the proposed decisions—specifically, the decision nodes in Figure~\ref{fig:flowchart} except D0, which lies beyond the scope of statistical expertise and relies on clinical or operational judgment—by defining  decision boundaries on  posterior probabilities for clinically relevant events, namely events in terms of the unknown AE rates. Three different boundaries are used to recommend unblinding, assess imbalance between treatment and control arms, and recommend reporting. As described before, let \( j = 1 \) and \( u = 1, \ldots, L_1 \) denote the current study and the associated units under blinding. Define \( \mU = \{1, \ldots, U\} \) as the set of all units and \( \mU_1 = \{1, \ldots, L_1\} \) as the subset  corresponding to the units in the current study.  Under blinding, the cohorts of the current study in $\mU_1$ do not include stratification by treatment. 
+
+Under \textbf{blinding}, we monitor the safety profile of the current study by comparing the average incidence rate  within \( \mU_1 \) to a weighted  average of  incidence rates for units outside the current study \( \mU \setminus \mU_1 \).  
+We use weights based on pairwise similarity of pairs of units $u$ and $u'$, $\ts(\bx_u,\bx_{u'} )$. For simplicity, we write $\ts_{uu'}$. For each $u \in \mU_1$ and $u' \in \mU \setminus \mU_1 $, we define
+$w_{uu'} = \frac{\ts_{uu'}}{\sum_{u' \in \mU \setminus \mU_1} \ts_{uu'}}.$
+Let
+\vspace{-0.25cm}
+\begin{equation}\label{eq:E1}
+    E_1 \equiv \left\{\frac{1}{L_1} \sum_{u \in \mU_1} \theta_u > \frac{1}{L_1} \sum_{u \in \mU_1}\sum_{u' \in \mU \setminus \mU_1} w_{uu'}\theta_{u'} + \delta\right\},
+\end{equation}
+and 
+\vspace{-0.5cm}
+\begin{equation} \label{eq:pi_blind}
+    \pi_1 \equiv \Pr\left( E_1 \mid \by\right),
+\end{equation}
+where $\delta$ is a clinically minimum meaningful difference. The probability in \eqref{eq:pi_blind} is marginalized w.r.t. all unknown parameters, including in particular the random partition of units and the cluster specific parameters. We recommend unblinding if $\pi_1 > \lambda_1$, where \( \lambda_1 \) is a predefined decision boundary indicating when the observed incidence rate in the current study is sufficiently higher than the weighted incidence rate outside the study to warrant unblinding.  This decision boundary implements decision node D1 in Figure \ref{fig:flowchart}. 
+  
+
+Upon \textbf{unblinding}, the current study is divided into distinct units according to intervention arms, allowing us to distinguish the treatment arm from other arms more precisely. Let  \( \wmU \) denote the set of indices for all units following unblinding. Let \( \wmU_{1T}\) be the subset corresponding to the treatment-arm units in the current study, and $\wL_{1T} = |\wmU_{1T}|$. Let
+\vspace{-0.25cm}
+\begin{equation}\label{eq:E2}
+    E_2 \equiv \left\{ \frac{1}{\wL_{1T}} \sum_{u \in \wmU_{1T}} \theta_u > \frac{1}{\wL_{1T}} \sum_{u \in \wmU_{1T}}\sum_{u' \in \wmU \setminus \wmU_{1T}} w_{uu'}\theta_{u'} + \delta \right\},
+\end{equation}
+and 
+\vspace{-0.5cm}
+\begin{equation} \label{eq:pi_unblind}
+    \pi_2 \equiv \Pr\left( E_2 \mid \by\right),
+\end{equation}
+where the weights in \eqref{eq:pi_unblind} are computed as $w_{uu'} = \ts_{uu'} / \sum_{u' \in \wmU \setminus \wmU_{1T}} \ts_{uu'}$ for $u \in \wmU_{1T}$ and $u' \in \wmU \setminus \wmU_{1T} $.
+We then assess toxicity in the treatment arm by  comparing with another threshold,  $\pi_2 > \lambda_2$.
+If this condition is satisfied, the treatment arm is deemed excessively toxic, thus necessitating the submission of an IND safety report.  This decision boundary implements a representative criterion at decision node D2 in Figure~\ref{fig:flowchart}, selected from among the various options discussed in \citet{us2021sponsor}. 
+
+Following the FDA guidance \citep{us2021sponsor}, under the proposed model we can evaluate any additional reporting thresholds. For example, we may also compare the treatment-arm unit(s) with the control-arm unit(s) in the current study after unblinding. 
+Let
+\vspace{-0.25cm}
+\begin{equation}\label{eq:E3}
+    E_3 \equiv \left\{ \frac{1}{\wL_{1T}} \sum_{u \in \wmU_{1T}} \theta_u > \frac{1}{\wL_{1C}} \sum_{u \in \wmU_{1C}}\theta_{u} + \delta \right\},
+\end{equation}
+and 
+\vspace{-0.5cm}
+\begin{equation} \label{eq:pi_trt_ctrl}
+    \pi_3 \equiv \Pr\left( E_3 \mid \by\right),
+\end{equation}
+where \( \wmU_{1C}\) represents the subset of the control-arm units in the current study with cardinality $\wL_{1C}$.
+The reporting threshold is formalized as $\pi_3 > \lambda_3$.
+If this condition holds, the treatment arm is deemed excessively toxic compared to the control arm,  necessitating the submission of an IND safety report.  This decision boundary implements decision node D3 in Figure \ref{fig:flowchart}. 
+
+In summary, we address the decision problems by establishing decision boundaries for \eqref{eq:pi_blind},  \eqref{eq:pi_unblind}, and \eqref{eq:pi_trt_ctrl}. The thresholds $\lambda_1$, $\lambda_2$ and $\lambda_3$ are chosen by evaluating frequentist operating characteristics under plausible scenarios, including type I error rates and power over repeat simulations. 
+Here a type I error rate is the probability of recommending unblinding by $\pi_1 > \lambda_1$ and of recommending reporting by $\pi_2 > \lambda_2$ and $\pi_3 > \lambda_3$ when $E_1$, $E_2$ and $E_3$ are all false under the simulation truth; power refers to the probability  of correctly recommending unblinding and reporting when $E_1$, $E_2$ and $E_3$ are all true. 
+Depending on practical needs, $E_2$ may be replaced by  $E_3$ or $E_2 \bigcup E_3$ when defining reporting thresholds.
+ 
+
+
+\subsection{Pre-trial Background Rate} \label{sec:pre_br}
+In addition to the reporting requirements  the FDA guidance \citep{us2021sponsor} also requires that a background rate (i.e., the predicted rate of decision node D1 in Figure \ref{fig:flowchart}) be already stated in the investigator brochure as a reference before the initiation of the current study. At this stage, no patients have been enrolled, and no data from the current study are available. 
+Therefore, instead of using covariates from collected data, we may consider using covariates associated with the eligibility criteria. Additional details are omitted for space but can be provided if needed.
+
+
+\section{ Case Study  } %Analysis Results}
+\label{sec:results}
+
+We reanalyze the studies in Section \ref{sec:motivating_app}, treating NCT03575871 as the current trial. 
+Under blinding, the current study contains 21 units; after unblinding, stratification by intervention increases this to 23.
+Information on contributing studies, covariates, severe AE counts, and empirical incidence rates is omitted for space but is available upon request.
+Similarity scores are defined using five covariates, with types and weights listed in Table~\ref{tab:cov_xi}.
+The  total mass  $M$ of $c(S_k )$ in \eqref{eq:ppmx_prior} is set to 2. A $\text{Gamma}(1,1)$ hyperprior are used for both $a$ and $b$ in $\theta_k \sim \text{Gamma}(a, b)$.  Figure~\ref{fig:analysis_res1} presents the posterior IR estimates.
+
+Figure~\ref{fig:analysis_res1} displays the unit–specific posterior IR estimates obtained from (a) an independent Poisson model, $y_u \sim \text{Poi}(t_u\theta_u)$ with improper prior $p(\theta_u) \propto 1$, and (b) the proposed PPMx model. Several differences stand out. 
+% Figure~\ref{fig:analysis_ind} shows substantial between-unit variability in interval length: units with low exposure have very wide 95\% intervals, in several cases spanning more than a two-fold change on the rate scale. In contrast, in Figure~\ref{fig:analysis_PPMx} virtually all intervals are shorter  reflecting how  the PPMx model pulls information from covariate-matched units. The precision gain is most pronounced for low-exposure historical cohorts and for small dose-escalation arms in the current study.
+Under the independent model (Figure~\ref{fig:analysis_ind}), units with low exposure exhibit very wide 95\% intervals, often spanning more than a two-fold change. In contrast, under the PPMx model (Figure~\ref{fig:analysis_PPMx}), intervals are substantially shorter due to borrowing from covariate-matched units. The precision gain is greatest for low-exposure historical cohorts and for small dose-escalation arms in the current study.
+
+Under the independent analysis, each unit’s estimate is free to drift. As a result, Figure~\ref{fig:analysis_ind} shows several extreme point estimates, especially for units with no observed AEs, that appear disconnected from the overall data pattern. In Figure~\ref{fig:analysis_PPMx}, these units move closer to their covariate-defined neighbors. This adaptive shrinkage stabilizes the estimated safety profile without masking genuine signals; units that remain elevated after shrinkage are now supported by more coherent evidence.
+
+In summary, the independent Poisson model offers a raw picture of the data but yields uneven and often inadequate precision, particularly for rare-event units. The PPMx analysis respects heterogeneity through covariate-informed clustering and produces more stable, interpretable IR estimates that are better aligned with the safety-signal decision criteria in Section~\ref{sec:decision_problem}.
+
+
+
+
+
+\section{Simulation}\label{sec:sim}
+We carried out simulations to evaluate the operating characteristics of the proposed PPMx approach based on 1,000 independent repeat simulations. Results are compared with the methods proposed by \citet{cai2010meta} and \citet{mukhopadhyay2018bayesian},  under three scenarios. 
+%The simulation study was carried out under three scenarios. 
+The first  is a null scenario (“scenario 0”), assuming no true excess AE rates in the current study. 
+The second (“scenario 1”) assumes true AE rates beyond the thresholds for  $E_1$ and $E_2$, but not $E_3$, reflecting a partially positive case. 
+The third (“scenario 2”) assumes  elevated true AE rates  that should trigger all three events: $E_1$, $E_2$, and $E_3$. The specific simulation scenarios are  omitted for space but can be provided if needed. For simplicity, we adopt the same units, covariates, and total exposure times as those in the case study, and vary only the assumed hypothetical IRs for each unit across scenarios. These hypothetical IRs are assumed to depend solely on the intervention and its dose.
+
+For each simulation, the number of AEs per unit is generated from a Poisson distribution, with the mean equal to the product of the unit specific exposure time and its scenario-specific hypothetical IR. The  total mass  $M$ of $c(S_k )$ in \eqref{eq:ppmx_prior} is set to 2. We place a $\text{Gamma}(1,1)$ hyperprior on both hyperparameters $a$ and $b$ in $\ths_k \sim \text{Gamma}(a,b)$. 
+
+Simulation results are presented in Table \ref{tab:sim_res}. \citet{mukhopadhyay2018bayesian}, labeled as ``MUK", considers only the unblinding decision. Therefore, we compare only the frequency of simulations in which  unblinding is recommended. Under the null scenario, both PPMx and \citet{mukhopadhyay2018bayesian} control the frequency of false positives at 5\%, through calibration of the decision threshold. In this setting, PPMx and \citet{mukhopadhyay2018bayesian} exhibit similar performance in scenarios 1 and 2.
+%  PPMx compares favorably versus \citet{mukhopadhyay2018bayesian} in scenario 1, whereas their performance is comparable in scenario 2. 
+
+In contrast, \citet{cai2010meta}, labeled as ``CAI", considers only 
+the decisions of ``unblinding and reporting" $E_1 \bigcap (E_2 \bigcup E_3)$ (without distinguishing $E_2$ versus $E_3$).
+% and ``reporting given unblinding" $(E_2 \bigcup E_3) \mid E_1$ (without distinguishing $E_2$ versus $E_3$).  
+Accordingly, we compare the frequency of simulations in which $E_1 \bigcap (E_2 \bigcup E_3)$ is reported.
+% or $(E_2 \bigcup E_3) \mid E_1$ is reported. 
+Here, $E_1 \bigcap (E_2 \bigcup E_3)$ refers to simulations where $E_1$ and at least one of $E_2$ or $E_3$ are declared as true signals.
+% , while $(E_2 \bigcup E_3) \mid E_1$ indicates the conditional frequency of either $E_2$ or $E_3$ being declared as true, given that $E_1$ is also declared as true. 
+In scenario 1, the frequency of $E_1 \bigcap (E_2 \bigcup E_3)$ is controlled at 20\% through calibration of the decision thresholds  to match the corresponding rate under the proposed scheme and allow comparison.  Under this setting, we find that PPMx and \citet{cai2010meta} exhibit better performance in scenario 2.
+
+
+For sensitivity analysis, we include ``PPMx-L" as an alternative method, which applies the same  proposed  PPMx framework but with fewer covariates. Specifically, we assume that the covariates stgAge and Sex are unavailable for all studies and conduct simulations under this reduced-covariate setting. As shown in the following table, PPMx-L still demonstrates performance comparable to that of the full PPMx model.
+
+
+
+\section{Discussion}
+\label{sec:discussion}
+
+The proposed PPMx framework provides a principled, model-based approach for using real-world data (RWD) to monitor aggregate AEs. Unlike methods that apply uniform borrowing across trials, PPMx incorporates trial-specific features through covariate-dependent partitions, improving interpretability and relevance. By combining pairwise similarity measures with cluster-level borrowing, the framework enables more precise comparisons across studies or subpopulations. Casting unblinding and AE-rate comparisons as actions in a decision framework allows systematic evaluation of recommended monitoring decisions.
+
+Some limitations remain. First, the model treats each AE endpoint independently and does not account for dependence among jointly occurring events, which may contain important safety information. Second, the approach assumes that covariate relations are not confounded by unmeasured factors; shared dependence through latent risk variables could bias the clustering structure. Sensitivity analyses or adjustments for potential confounding may improve robustness.
+
+
+Several extensions of the proposed PPMx framework merit exploration. A natural direction is to define each patient as an experimental unit when patient-level data are available, enabling finer clustering and more targeted borrowing in heterogeneous populations. Another extension is to place prior distributions on similarity weights, allowing the model to learn the relative importance of covariates in the partitioning structure. In addition, the AE events $E_1$, $E_2$, and $E_3$ are based on mean AE rates; alternative summaries such as medians or quantiles could provide greater robustness.
+
+Beyond methodological refinements, future work could incorporate a broader set of safety-signal criteria consistent with evolving FDA guidance \citep{us2021sponsor}. Certain elements such as predefined incidence-rate increases or temporal clustering can be formalized through time-to-event models, interaction terms, or stratified analyses to capture temporal trends, cross-trial consistency, and subgroup patterns. Other components, including plausible mechanisms of action, nonclinical evidence, and pharmacological considerations, are less amenable to statistical modeling and require clinical expertise. This reflects that safety monitoring extends beyond statistical signal detection to include mechanistic and clinical interpretation. Thus, while the PPMx framework provides a structured and interpretable statistical tool for data-driven monitoring, it forms only one part of a broader multidisciplinary safety-evaluation strategy. Effective monitoring integrates statistical modeling with clinical insight, operational context, and regulatory expectations.
+
+
+\clearpage\newpage
+{
+\small
+\bibliographystyle{apalike}
+\bibliography{AE_monitor}
+}
+
+
+\begin{appendices}
+% \appendixpage
+\setcounter{table}{0}
+\renewcommand{\thetable}{A.\arabic{table}}
+\setcounter{equation}{0}
+\renewcommand{\theequation}{A.\arabic{equation}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A.\arabic{figure}}
+
+\small
+\section{Specific Forms of Similarity Score} \label{sec:spe_form_score}
+For \textbf{continuous covariates}, we define $s_d(x_{ud}, x_{u'd}) =  k(x_{ud} - x_{u'd}) \equiv  e^{- \frac{1}{\gamma_d^2} (x_{ud} - x_{u'd})^2},$
+with a scale factor $\gamma_d$.
+% where $\gamma_d^2$ controls the decay of similarity with increasing distance.
+For \textbf{binary covariates}, $s_d(x_{ud}, x_{u'd}) =  \bone(x_{ud} = x_{u'd}),$
+where $\bone(\cdot)$ is the indicator function.
+For \textbf{categorical covariates},
+$s_d(x_{ud}, x_{u'd}) =  |x_{ud} - x_{u'd}|,$
+where $x_{ud}$ and $x_{u'd}$ are both proportions.
+For \textbf{ordinal covariates}, $s_d(x_{ud}, x_{u'd}) =  1 -  \frac{|x_{ud} - x_{u'd}|}{E_d},$
+where $E_d$ is the total number of levels for covariate $d$.
+For \textbf{composite covariates}, $s_d(x_{ud}, x_{u'd}) = s^*(x_{ud}, x_{u'd}),$
+where $s^*(x_{ud}, x_{u'd})$ accounts for partial matches:
+\[
+s^*(x_{ud}, x_{u'd}) = 
+\begin{cases} 
+      1, & \text{if $x_{ud}$ and $x_{u'd}$ are fully matched}, \\ 
+      \frac{1}{2}, & \text{if they are partially matched}, \\
+      0, & \text{if they are disjointed}.
+\end{cases}
+\]
+
+\end{appendices}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.7\linewidth]{figs/Aggregate_analysis.png}
+    \caption{\small  Aggregate Safety Analysis Process. Dashed box: process under unblinded safety review.  The decision notes (D0, D1, D2, and D3) are numbered for later reference.}
+    \label{fig:flowchart}
+\end{figure}
+
+\begin{table}[!htb]
+\scriptsize
+\centering
+\caption{\small  Covariates and their types and relative weights $\xi_d$'s for the atopic dermatitis case study.}
+\label{tab:cov_xi}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Covariate} & \textbf{Covariate Type} & $\xi_d \in (0,10]$ \\ \hline
+Intervention + Dose      &  Binary + Ordinal     & 10      \\ \hline
+Condition  & Binary      & 5      \\ \hline
+Phase      & Composite     & 4      \\ \hline
+Study      & Binary      & 4      \\ \hline
+stgAge      & Composite      & 2      \\ \hline
+Sex      & Binary      & 2      \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{.37\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/forest_IR_ind.png}
+    \caption{Independent Poisson Model}\label{fig:analysis_ind}
+    \end{subfigure}
+    \begin{subfigure}{.37\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/forest_IR.png} 
+    \caption{PPMx}\label{fig:analysis_PPMx}
+    \end{subfigure}
+    \caption{\small Forest plot of posterior mean AE incidence rates by unit, with 95\% credible intervals, for the atopic dermatitis case study described in Section \ref{sec:motivating_app}. (a) under an independent Poisson model $y \sim \text{Poi}(t\theta)$ with an improper prior $\theta \propto 1$, fitted separately for each unit. (b) under the proposed PPMx.}
+    \label{fig:analysis_res1}
+\end{figure}
+
+\begin{table}[!htb]
+\scriptsize
+  \centering
+  \begin{threeparttable}
+  \caption{ \small Summary of simulation scenarios and results.  Each row represents a different simulation scenario. The columns under Average Incidence Rate show the average true IRs across units, including the current study (Curr) and background (Bg) rates under blinding, and the treatment (Trt), control (Ctl), and background (Bg) rates under unblinding. Values of average IRs are scaled by \(10^{-4}\) and rounded to two decimal places for readability.
+  The columns under Operating Characteristics (OC) summarize the performance of four methods (PPMx, MUK, CAI, PPMx-L).
+  Specifically, $E_1$ denotes the frequency of simulations with which $E_1$ is declared as a true signal. The expression $E_1 \bigcap (E_2 \bigcup E_3)$ represents the frequency when $E_1$ and at least one of $E_2$ or $E_3$ are declared as true signals. 
+    % Finally, $(E_2 \bigcup E_3) \mid E_1$ indicates the conditional frequency of either $E_2$ or $E_3$ being declared as true, given that $E_1$ is also declared as true.
+    } \label{tab:sim_res}
+  \renewcommand{\arraystretch}{1.2} % more vertical space
+  \begin{tabular}{c|cc|ccc|cc|c|c|cc}
+    \hline
+    \multirow{3}{*}{\textbf{Scenario}} 
+      & \multicolumn{5}{c|}{\textbf{Average Incidence Rate}} 
+      & \multicolumn{6}{c}{\textbf{Operating Characteristics}} \\
+    \cline{2-12}
+      & \multicolumn{2}{c|}{Blinding} 
+      & \multicolumn{3}{c|}{Unblinding} 
+      & \multicolumn{2}{c|}{PPMx} 
+      & \multicolumn{1}{c|}{MUK} 
+      & \multicolumn{1}{c|}{CAI} 
+      & \multicolumn{2}{c}{PPMx-L} \\
+    \cline{2-12}
+      & Curr & Bg 
+      & Trt & Ctl & Bg 
+      & $E_1$ & $E_1 \bigcap (E_2 \bigcup E_3)$ 
+      & $E_1$ & $E_1 \bigcap (E_2 \bigcup E_3)$ 
+      & $E_1$ & $E_1 \bigcap (E_2 \bigcup E_3)$ \\
+    \hline
+    0 & 3   & 3   & 3   & 3   & 3   & 5\%$^*$  & 0    & 5\%  & 0    & 5\%  & 0 \\
+    1 & 5.95   & 4.22 & 5.94 & 6   & 4.48 & 56.6\% & 20\%$^{**}$ & 57.3\% & 20\% & 51.8\% & 20\% \\
+    2 & 6.66 & 4.92 & 7.43 & 3   & 4.88 & 74.3\% & 59.4\% & 73.4\% & 57.3\% & 68.4\% & 57\% \\
+    \hline
+  \end{tabular}
+  \begin{tablenotes}
+		\item[*] Value fixed at 5\% by design, through calibration of $\lambda_1$ for \eqref{eq:pi_blind}. The same applies to the results reported for MUK \citep{mukhopadhyay2018bayesian} and PPMx-L.
+            \item[**] Value fixed at 20\% by design, through calibration of $\lambda_2$ and $\lambda_3$ for \eqref{eq:pi_unblind} and \eqref{eq:pi_trt_ctrl}. The same applies to the results reported for CAI \citep{cai2010meta} and PPMx-L.
+    \end{tablenotes}
+  \end{threeparttable}
+\end{table}
+\end{document}

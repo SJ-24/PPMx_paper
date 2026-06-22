@@ -1,0 +1,413 @@
+\documentclass{article}[12pt]
+
+\textwidth 7in%
+\textheight 9in%
+\oddsidemargin -.3in%
+\evensidemargin -.3in%
+\topmargin -.4in%
+\renewcommand{\baselinestretch}{1.75}%
+
+\usepackage{amsmath,bm,fullpage}
+\usepackage{xcolor}
+\usepackage{fourier}
+\setlength{\parindent}{2em}
+
+\usepackage{tikzsymbols}
+\newcommand{\mathcolorbox}[1]{\colorbox{yellow}{$\displaystyle #1$}}
+% \usepackage{pythonhighlight}
+% \usepackage{minted}
+
+\makeatletter
+\let\HL\hl
+\newcommand\hl{%
+  \let\set@color\beamerorig@set@color
+  \let\reset@color\beamerorig@reset@color
+  \HL}
+\makeatother
+
+\definecolor{Mygrey}{gray}{0.85}
+\newcommand{\gelb}[1]{\colorbox{yellow}{#1}}
+\newcommand{\mgelb}[1]{\mbox{\colorbox{yellow}{$#1$}}}
+\newcommand{\grau}[1]{\colorbox{Mygrey}{#1}}
+\newcommand{\rot}{\color{red}}
+\newcommand{\blau}{\color{blue}}
+\newcommand{\orange}{\color{orange}}
+\newcommand{\gruen}{\color{darkgreen}}
+\newcommand{\purple}{\color{purple}}
+
+
+\renewcommand{\th}{\theta}
+\newcommand{\thb}{\bm{\theta}}
+\newcommand{\pib}{\bm{\pi}}
+\newcommand{\yb}{\bm{y}}
+\newcommand{\Zb}{\bm{Z}}
+\newcommand{\lam}{\lambda}
+\newcommand{\sig}{\sigma}
+\newcommand{\sigs}{\sig^2}
+
+\newcommand{\Bin}{\mbox{Bin}}
+\newcommand{\GP}{\mbox{GP}}
+\newcommand{\logit}{\mbox{logit}}
+
+\newcommand{\yjlh}{y(j\ell h)}
+\newcommand{\yjdeh}{y(jdeh)}
+\newcommand{\yjh}{y(jh)}
+
+\newcommand{\njl}{n(j\ell)}
+\newcommand{\njde}{n(jde)}
+\newcommand{\nj}{n(j)}
+\newcommand{\fjl}[1][j]{f(#1\ell)}
+\newcommand{\fjde}{f(jde)}
+
+\newcommand{\pjlh}{p(j\ell h)}
+\newcommand{\pjh}{p(jh)}
+\newcommand{\pjdeh}{p(jdeh)}
+\newcommand{\qjlh}{q(j\ell h)}
+\newcommand{\qjh}{q(jh)}
+\newcommand{\qjdeh}{q(jdeh)}
+
+\newcommand{\xjl}{x(j \ell)}
+\newcommand{\xl}{x(\ell)}
+
+\newcommand{\pikh}[1][k]{\pi_{#1h}}
+% \newcommand{\pidclh}{\pi_{dc_\ell h}}
+\newcommand{\Zkh}[1][k]{Z_{#1h}}
+
+\newcommand{\wjl}{w_{j\ell}}
+\newcommand{\wjkdl}{w_{jkde}}
+
+\newcommand{\Csk}[2][s]{C^{#1}_{#2}}
+\newcommand{\ellb}{{\bm{\ell}}}
+\newcommand{\xb}{{\bm{x}}}
+% \renewcommand{\baselinestretch}{1.25}
+
+\newcommand{\Ct}{\widetilde{C}}
+\begin{document}
+\section{Inference approach}
+We implement aggregate AE monitoring using external data (to define 
+relevant ``background'' rates)  by setting up a Bayesian inference
+model.
+The model is constructed as a multi-resolution model allowing coherent
+inference and borrowing of strength across available studies with
+different levels of detail information, ranging from patient level
+data ({\purple A1} below), 
+to only study-wide aggregate counts ({\blau A3} below).
+Patient level data is equivalent to AE rates being reported by
+combinations of all covariates.
+The model also accommodates studies with an intermediate level of
+detail, when AE rates are reported by each covariate separately
+({\orange A2} below). That is, we have tables of AE counts by each
+covariate separately.
+
+Covariates could be patient-specific covariates, or study level
+covariates. The latter are defined by eligibility criteria, which are
+presumably available in the study protocols.
+In the following discussion we assume patient-level covariates, with
+the understanding that study-level covariates would simply apply to
+all patients in the same study (or cohort).
+
+
+\section{Notation:} We use the following indices:
+\begin{center}
+\begin{tabular}{c|c|c|c|c|c}
+  $j=1\ldots J$ & $i=1 \ldots n_j$ & $k=1 \ldots K$ 
+  & $d=1\ldots D$ & $e=1 \ldots E_d$ & $\bm{\ell} = 1\ldots L$\\
+  \hline
+  study & patient & (cov) cluster  & covariate & cov levels
+        & cohort (joint cov)
+\end{tabular}
+\end{center}
+\begin{description}
+\item [A. Studies:] Let $j=1,\ldots,J$ index available studies, arranged by
+  \begin{description}\itemsep=0pt
+  \item [\rm\em 0. {\purple Current study}:] \mgelb{j=1} referring to
+    the \gelb{current study}, 
+  \item [\rm\em 1. {\purple Patient level} data:]
+    $j=2,\ldots,J_1$ denoting studies with outcomes available by ({\em
+      joint (!)} covariate levels,
+  \item [\rm\em 2. {\orange Summaries by covariates}:]
+    $j=J_1+1,\ldots,J_2$ studies with only {\em marginal} summaries of
+    outcomes by each covariate separately (that is, no more patient
+    level data).
+  \item [\rm\em 3. {\blau Study level} data only:]
+    $j=J_2+1,\ldots,J$ studies with only overall summaries of outcomes
+    (counts) and covariates (median for age, mean and s.d. for continous
+    covariates, and counts for categorical covariates).
+ \end{description}
+\item[B. Covariates:]
+  Let $\xb_{ji}=(x_{ji1},\ldots,x_{jiD})$ denote covariates for
+  patient $i$ in study $j$.
+  Here $d=1, \ldots, D$ indexes covariates, with levels
+  $e=1,\ldots,E_d$.\\
+  % Finally ${\orange A_{j de}}=\{i:\; x_{jid}=e\}$ denote the set of
+  % patients in study $j$ with cov level $x_{jid}=e$.
+  \begin{description}
+  \item[\rm\em Cohorts:] Let $\ellb=1,\ldots,L$ index unique
+    covariate combinations (``cohorts'').\\ Let
+    $\bm{\xl}=(\xl_1,\ldots,\xl_D)$ denote the corresponding unique joint
+    covariate vector. We refer to $\ell$ also as a ``cohort'' (of patients
+    with common covariates).
+  \end{description}
+  Let ${\blau \nj}=n_j, {\purple \njl}=|\{i:\; \xb_{ji}=\xb(\ell)\}|,
+  {\orange \njde}=|\{i:\; x_{jid}=e\}|$ denote the number of patients
+  in the corresponding subsets. Note that $\njl, \njde$ might not be
+  known in cases A2 and A3.\\
+  Finally, let $\fjl = \njl/\nj$ and $\fjde=\njde/\nj$ denote the
+  corresponding relative frequencies.
+
+\item[C. AE's:]
+  Let $h=1,\ldots,H$ index AE outcomes, assuming all binary outcomes
+  that are reported as counts over corresponding patient
+  (sub-)populations. There are at least 3 cases, with the indices
+  clarifying the case that applies. Let 
+  \begin{enumerate}
+  \item $\purple \yjlh$ denote \# AE's $h$ in study $j$, cohort $\ell$, when
+    available; these are only available in cases A0 and A1, above;
+  \item $\orange \yjdeh$ denote the same tabulated by covariate
+    $d$; these are available in case A2.
+  \item $\blau \yjh$ denote study-specific aggregate counts; this is the
+    data in case A3.
+  \end{enumerate}
+\item[D. Incidence rates:]
+  For the likelihood function we need AE rates at different levels of
+  resolution, paralleling items A and C, above.
+  \begin{enumerate}
+    \item   
+      Let $\purple \pjlh$ denote the incidence rate for study $j$, cohort
+      $\ell$, AE $h$. This will be useful for studies A0 and A1.
+   \item Let $\orange \pjdeh$ denote the incidence rate for study $j$,
+     subpopulation with $x_{id}=e$.
+   \item Similarly, ${\blau \pjh} = \sum_\ell \wjl \pjlh$
+     denote aggregate rates, with $\wjl$ being study-specific
+     weights (sample sizes) for cohorte $\ell$. That works for A3.
+   \end{enumerate}
+   Finally, note that $\pjh$ is well defined even for {\purple A1}
+   studies when the likelihood uses finer resolution $\pjlh$, and
+   similarly for {\orange A2}.
+ \item[E. Tesselation of $X$:]
+   There are way too many $\pjlh$ -- we can not make all of them
+   unknown parameters. Instead we will borrow strength across many
+   similar $\xb(\ell)$ by defining a common $\pikh$ (see later)
+   for all $\xb(\ell) \in C_k$ where $C_k$ are subsets of ``similar''
+   $\xb(\ell)$. The choice of the $C_k$ itself is random and marginalize
+   w.r.t. it.
+   
+   Formally, we define a \gelb{random partition} ${\mgelb
+     \rho}=\{C_1,\ldots,C_K\}$ of 
+   the {\em covariate space} $X$. The partition $\rho$ 
+   implies a partition of experimental units (patients), but not v.v.
+   Let $\Ct_{jk} = \{i:\; x_{ji} \in C_k\}$ denote the implied
+   partitioning subsets of the study $j$ patients.\\
+   If we want to highlight that it is a partition of $X$, we could use
+   the term ``tesselation''.
+   Say, $X = \bigcup_{k=1}^K C_k$. Equivalently the partition can be
+   represented by \gelb{ cluster membership} indicators \mgelb{c_\ell =k}
+   if $\xb(\ell) \in C_k$.
+ \item[F. Decisions:]
+   Let $a_h \in \{0,1\}$ denote the action of recommending unblinding
+   for AE $h$.
+\end{description}
+
+\section{Model}
+We use the tesselation to introduce a flexible regression of AE
+$\yjlh$ on covariates $\xb_{ji}$, by introducing cluster-specific AE
+probabilities $\pikh$.
+If $\xb(\ell) \in C_k$ for (covariate) cluster $k$, then
+$\pjlh=\pikh$. Here $\{\pi,\rho\}$ are the parameters - $\pjlh$ is
+just a derived parameter, as a deterministic function of those.
+The main features of the proposed model are
+\begin{enumerate}\itemsep=0pt
+\item    
+  common (random) tesselation $\rho$ across all studies
+\item common $\pikh$
+\item We can include different studies, of type {\purple A1},
+  {\orange A2} and {\blau A3}, using {\em one} coherent inference
+  model. Below we define the corresponding likelihood factors.
+\item
+  Under {\orange A2} and {\blau A3} we will need weights $\wjl$ to
+  appropriately aggregate the $\pikh$ for the observed $\orange
+  \yjdeh$ and $\blau \yjh$.
+  We use {\em separate} study-specific $\wjl$,
+  essentially the relative frequency of $x(\ell)$ in study $j$. See below
+  for details.
+\item That way we would borrow information on the relevant
+  subpopulations
+\item Dependent prior over $\pikh$. Maybe logit mv normal, with
+  covariance function indexed by $x$. Arrrgh, but $k$ indexes subsets
+  of $x$'s. Think of some good idea here -- something like a
+  stochastic process that's constant on $C_k$, or we average?
+  Or a CAR model across $C_k$?
+\end{enumerate}  
+
+\subsection{Multi-resolution binary regression.}
+This setup allows us to define a coherent set of likelihood factors
+across different studies with varying  levels of resolution, including
+studies that report patient-level data ({\purple A1}),
+tabulated by covariate (marginally) ({\orange A2}), 
+as well as studies that report only study-level AE counts ({\blau A3}).
+We expect that most data will be A2 and A3 only, possibly only the
+current study being A1.\\
+However, covariates are important to allow us for selective borrowing
+of strength (similar to Noirrit's old RWD paper).
+
+
+Specifically
+\begin{description}
+\item [\rm\purple 1. Patient-level AE data (A1),] with known $n(j\ell), y(j\ell h)$,
+  i.e., AE counts tabulated by unique covariate combinations.
+  \begin{equation}\label{l1}
+    \yjlh \sim \Bin\{ \njl, \pjlh\}
+    \mbox{ with }
+    \pjlh = \pikh[c_\ell]
+  \end{equation}
+\item [\rm\orange 2. AE counts $\yjdeh$ tabulated by marginal
+  covariate levels (A2),] with 
+  known $\njde$.
+  Let $B_e = \{\ell: \ell_d=e\}$ denote the set of all clusters with
+  $x_d = e$.
+  \begin{equation}\label{l2}
+    \yjdeh \sim \Bin\left\{ \njde, \pjdeh\right\},
+    \mbox{ with }
+    \pjdeh = \sum_{\ell \in B_e} \wjl \pikh[c_\ell]
+  \end{equation}
+  where $\wjl$ are study-specific weights. Two cases:
+  \begin{description}
+  \item[\rm\it 2.1. Joint covariate frequencies:] known $\njl$.
+    Then $\wjl \propto \njl$ (unlikely case)
+  \item[\rm\it 2.2. Marginal covariate frequencies only:]
+    known $\njde$, $d=1,\ldots,D$.
+    We use
+    \begin{equation}\label{wjl}
+      \wjl = \prod_d \frac{n(jd\ell_d)}{\nj}
+    \end{equation}
+  \end{description}
+  Note: ideally we would want the following (but not available).
+  Let ${\orange A_{j de}}=\{i:\; x_{jid}=e\}$ denote the set of
+  patients in study $j$ with cov level $x_{jid}=e$.
+  Then let
+  $$
+  \wjkdl=|A_{jde} \cap \Ct_{jk}|/\njde
+  $$
+  denoting the fraction of patients in study $j$ who fall into cluster
+  $k$ and have $x_{jid}=e$.
+  But is $A_{jde} \cap \Ct_{jk}$ is not
+  known -- we don't have patient level data. 
+  
+\item [\rm\blau 3. Study-level AE counts $\yjh$ (A3),]
+  with known $n(j), y(jh)$,
+  i.e., aggregate AE counts reported for the entire study only.
+  \begin{equation}\label{l3}
+    \yjh \sim \Bin\{ \nj, \pjh\},
+    \mbox{ with }
+    \pjh = \sum_\ell \wjl \pikh[c_\ell]
+  \end{equation}
+  where $\wjl$ are study-specific weights. Two cases:
+  \begin{description}
+  \item[\rm\it 3.1. Joint covariate frequencies:] known $\njl$.
+    Then $\wjl = \njl/\nj$.
+  \item[\rm\it 3.2. Marginal covariate frequencies only:] known $n(j
+    e)$, $d=1,\ldots,D$.
+    We use \eqref{wjl}.
+  \end{description}
+\end{description}
+
+\subsubsection{Posterior inference}
+The product \eqref{l1}, \eqref{l2}, \eqref{l3} defines a joint
+likelihood function. Let $A_1=\{1,\ldots,J_1\}$,
+$A_2=\{J_1+1,\ldots,J_2\}$ and $A_3 = \{J_2+1, \ldots, J\}$ denote the
+subsets of A1, A2 and A3 type studies.
+\begin{equation} \label{likeli}
+\begin{aligned}
+    p(\yb \mid \thb) =&
+   \prod_{j \in A_1} \prod_{\ell} \prod_{h} p\left\{\yjlh \mid \pjlh\right\}
+   \,\times\, \\
+   & \prod_{j \in A_2} \prod_h p\left\{\yjh \mid \pjh\right\} \prod_{d} \text{Mn}\left\{\yjdeh \mid \pjdeh; y(jh)\right\}
+   % \prod_{j \in A_2} \prod_{d} \prod_e \prod_h p\left\{\yjdeh \mid \pjdeh\right\}
+   \,\times\,\\
+   &\prod_{j \in A_3} \prod_h p\left\{\yjh \mid \pjh\right\}
+\end{aligned}
+\end{equation}
+The model is completed with a prior probability model $p(\thb) =
+p(\rho) p(\pi \mid \rho)$.
+
+\paragraph{Random tesselation.}
+For $p(\rho)$ we use a split of $X$ into rectangular subsets by a
+sequence of $S$ splits, $s=1,\ldots,S$, allowing, for example, a
+maximum of $S=3$ splits.
+Let $\{\Csk{k};\; k=1,\ldots,K_s\}$ denote the subsets after $s$ splits, i.e., $C_k \equiv
+\Csk[S]{k}$ and $\Csk[0]{1}=X$.
+In split $s$ we (i) select a subset $C^{s-1}_k$ at random; (ii) select
+a covariate $d$ on which to split; (iii) a level $e$.
+In (i) assume w.l.o.g. $k=K_s$. Then steps (ii) and (iii) define
+$\Csk{K_s} = \Csk[s-1]{k} \cap \{x_d < e\}$ and 
+$\Csk{K_s+1} = \Csk[s-1]{k} \cap \{x_d \ge e\}$, and $\Csk{k}=\Csk[s-1]{k}$, $k=1,\ldots,K_s-1$.
+By default all three choices, (i), (ii) and (iii) are uniform.
+
+$$C_k^s = \{(j[ksr],L[ksr]);\; 
+r=1,\ldots,s; 
+s=1,\ldots,S;
+k=1,\ldots,K_s\}$$
+with $j[ksr] \in \{0,1,\ldots,D\}$ selecting the covariate to be split at level $r$ to create the $k$-th subset after $s$ splits,  and $L[ksr] \in \{0,1\}$ indicates whether the split is to the left (0) or right (1).
+
+\paragraph{Prior on $\pikh$.}
+We assume a logit multivariate normal prior for $\pib$.
+Let $\Zkh=\logit (\pikh)$ denote the logit transformation. We assume a
+priori a Gaussian process prior $\{\Zkh\}_{k} \sim \GP(0,v)$, where
+$v(k,k')$ is a covariance function. Let $\delta(k,k')$ denote a
+suitable distance, for example defined by a (weighted) number of
+different covariate levels between $C_k$ and $C_{k'}$. We could use
+any covariance function indexed by $\delta$, say, $v(k,k') = \sigs
+e^{-\delta(k,k')/\lam}$ with tuning parameters $(\sigs,\lam)$.
+THis defines a mv normal prior on $\Zb \mid \rho$, which is coherent across
+different $\rho$.
+
+
+\section{Decision problem.}
+First, for reference we note that the unknown parameters are
+$$
+\thb = \{\rho, \pikh\}
+$$
+On top of posterior inference $p(\thb \mid \yb)$ we can then set up a
+decision problem.
+
+At first, the recommendation for unblinding. That should happen, in
+words, when there is evidence that the AE rate for the current study
+$j=1$ is above the background (that is, studies $j=2,\ldots,J$).
+Here we would average over treatment arms in $j=1$; but ideally adjust
+for different covariates.
+Note that in many studies the covariates will be at the study level,
+with all patients in the study inhereting the same. For example,
+eligibility criteria like ``previous therapy'' etc.
+
+We could either (i) just define a reasonable rule; or (ii) set up a
+formal decision problem with a loss/utiliy function. I suggest we
+start with (i).
+Let $a_h \in \{0,1\}$ denote the action of recommending unblinding for
+AE $h$. We could use $a_h=1$ if
+$$
+p\left\{ p(1h) > \frac1{J-1} \sum \qjh ~\big{|}~ \yb\right\} > \lam
+$$
+Here $\qjh$ is an imputed rate for AE $h$ in study $j$, $j \ge 2$,
+{\em after adjusting} for different covariate distributions.
+The nature of the adjustment depends on the type of study. We assume
+that for the current study $j=1$ we always have patient-level data,
+including $\njl$ and $\njde$
+\begin{enumerate}
+\item {\purple A1:}
+  using data from study $j$ we estimate a background rate for study $1$ as
+    $$
+    \qjh = \sum_\ell \fjl[{{\rot 1},}] \pjlh
+    $$
+  \item {\orange A2:}
+    using data from study $j$ we estimate a background rate for study $1$ as
+    $$
+    \qjh = \sum_\ell \fjl[{{\rot 1},}] \pjlh,
+    $$
+    where
+    $$
+    \pjlh = \prod_d p(jd\ell_d h).
+    $$
+  \item {\blau A3:} $\qjh = \pjh$
+  \end{enumerate}
+  
+\end{document}
